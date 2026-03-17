@@ -1,0 +1,3269 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GrowGem • Casino</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background-color: #0f0d17; display: flex; justify-content: center; min-height: 100vh; }
+        .phone-frame { max-width: 375px; width: 100%; background-color: #13111c; position: relative; box-shadow: 0 0 30px rgba(0,0,0,0.8); min-height: 100vh; padding-bottom: 70px; }
+
+        .top-header {
+            display: flex; justify-content: space-between; align-items: center; padding: 16px;
+            background: #13111c; border-bottom: 1px solid #2a2734;
+        }
+        .logo-image {
+            width: 36px; height: 36px; border-radius: 10px; object-fit: cover;
+            box-shadow: 0 4px 0 #4a3f6e; cursor: pointer;
+        }
+        .balance-card {
+            background: #1e1b2a; border-radius: 40px; padding: 8px 20px;
+            display: flex; align-items: center; gap: 8px;
+            border: 1px solid #5f4b8b; cursor: pointer;
+        }
+        .balance-icon { width: 24px; height: 24px; object-fit: contain; }
+        .balance-amount { color: white; font-weight: 700; font-size: 18px; }
+
+        .auth-buttons { display: flex; gap: 8px; }
+        .btn-login, .btn-register {
+            padding: 8px 16px; border-radius: 20px; font-weight: 600; font-size: 14px;
+            cursor: pointer; border: none;
+        }
+        .btn-login { background: #2a2734; color: white; border: 1px solid #5f4b8b; }
+        .btn-register { background: #7c5fcf; color: white; box-shadow: 0 4px 0 #4a3f6e; }
+
+        .user-avatar {
+            width: 40px; height: 40px; border-radius: 8px; background: #7c5fcf;
+            display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative;
+        }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+        .home-page, .reme-page, .mines-page, .towers-page, .limbo-page, .bonus-page, .profile-page, .chat-page, .wallet-page { 
+            display: none; padding: 0 16px 20px; animation: fadeIn 0.3s; 
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .slider-section { padding: 20px 0; }
+        .slider-container {
+            display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory;
+        }
+        .slider-container::-webkit-scrollbar { display: none; }
+        .banner-card {
+            min-width: 280px; height: 140px; border-radius: 20px; overflow: hidden;
+            scroll-snap-align: start;
+        }
+        .banner-card img { width: 100%; height: 100%; object-fit: cover; }
+
+        .original-section { padding: 0 0 20px; }
+        .original-header {
+            display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+        }
+        .header-left h3 {
+            font-size: 22px; font-weight: 800;
+            background: linear-gradient(135deg, #c7b3ff, #9f7aea); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .game-grid-scroll { overflow-x: auto; scrollbar-width: none; margin-top: 8px; }
+        .game-grid-scroll::-webkit-scrollbar { display: none; }
+        .game-grid {
+            display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; width: max-content;
+        }
+        .game-card {
+            width: 100px; aspect-ratio: 2/3; background: #1e1b2a; border-radius: 16px;
+            border: 1px solid #5f4b8b; overflow: hidden; cursor: pointer;
+            transition: all 0.2s;
+        }
+        .game-card:hover { transform: translateY(-5px); border-color: #9f7aea; }
+        .game-card-img { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+        .popular-section { padding: 0 0 16px 0; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .section-header h2 { font-size: 22px; font-weight: 800; color: #c7b3ff; }
+        .slot-row {
+            display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; 
+        }
+        .slot-row::-webkit-scrollbar { display: none; }
+        .slot-card {
+            min-width: 120px; background: #1e1b2a; border-radius: 12px; padding: 12px 8px;
+            display: flex; flex-direction: column; align-items: center;
+            border: 1px solid #5f4b8b;
+        }
+        .slot-icon {
+            width: 48px; height: 48px; background: #2a2734; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+            color: #c7b3ff; font-size: 24px;
+        }
+        .slot-title { font-weight: 600; color: white; font-size: 13px; text-align: center; margin-bottom: 2px; }
+        .slot-provider { color: #7a7499; font-size: 11px; }
+
+        /* ===== WALLET PAGE ===== */
+        .wallet-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+        }
+        .wallet-header h2 {
+            color: white;
+            font-size: 24px;
+            font-weight: 700;
+        }
+        .wallet-balance {
+            background: #1e1b2a;
+            border-radius: 20px;
+            padding: 20px;
+            border: 2px solid #7c5fcf;
+            margin-bottom: 20px;
+        }
+        .wallet-balance-label {
+            color: #7a7499;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+        .wallet-balance-amount {
+            font-size: 48px;
+            font-weight: 800;
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .wallet-balance-amount img {
+            width: 40px;
+            height: 40px;
+        }
+        .wallet-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .wallet-card {
+            background: #1e1b2a;
+            border: 1px solid #2a2734;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .wallet-card:hover {
+            border-color: #7c5fcf;
+            transform: translateY(-3px);
+        }
+        .wallet-card i {
+            font-size: 32px;
+            color: #7c5fcf;
+            margin-bottom: 12px;
+        }
+        .wallet-card-title {
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            margin-bottom: 4px;
+        }
+        .wallet-card-desc {
+            color: #7a7499;
+            font-size: 12px;
+        }
+        .wallet-history {
+            background: #1e1b2a;
+            border-radius: 16px;
+            padding: 16px;
+            border: 1px solid #2a2734;
+        }
+        .wallet-history-title {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wallet-history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #2a2734;
+        }
+        .wallet-history-item:last-child {
+            border-bottom: none;
+        }
+        .wallet-history-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .wallet-history-icon {
+            width: 36px;
+            height: 36px;
+            background: #2a2734;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #c7b3ff;
+        }
+        .wallet-history-info h4 {
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .wallet-history-info p {
+            color: #7a7499;
+            font-size: 11px;
+        }
+        .wallet-history-amount {
+            font-weight: 700;
+            font-size: 16px;
+        }
+        .wallet-history-amount.plus { color: #2fb77e; }
+        .wallet-history-amount.minus { color: #f25a5a; }
+
+        /* ===== PROMO BUTTON ===== */
+        .promo-header-btn {
+            background: linear-gradient(135deg, #7c5fcf, #9f7aea);
+            border: none;
+            border-radius: 30px;
+            padding: 10px 18px;
+            color: white;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 0 #4a3f6e;
+        }
+        .promo-header-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #4a3f6e;
+        }
+        .promo-header-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #4a3f6e;
+        }
+
+        /* ===== PROMO MODAL ===== */
+        .promo-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 4000;
+        }
+        .promo-modal.active { display: flex; }
+        .promo-content {
+            background: #1e1b2a;
+            border-radius: 30px;
+            padding: 30px 25px;
+            width: 90%;
+            max-width: 340px;
+            border: 3px solid #7c5fcf;
+            position: relative;
+        }
+        .promo-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            color: #7a7499;
+            font-size: 28px;
+            cursor: pointer;
+        }
+        .promo-content h2 {
+            color: white;
+            font-size: 28px;
+            font-weight: 800;
+            margin-bottom: 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #c7b3ff, #9f7aea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .promo-input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+        .promo-input {
+            flex: 1;
+            background: #2a2734;
+            border: 2px solid #5f4b8b;
+            border-radius: 16px;
+            padding: 16px;
+            color: white;
+            font-size: 16px;
+            text-transform: uppercase;
+            outline: none;
+        }
+        .promo-input:focus {
+            border-color: #7c5fcf;
+            box-shadow: 0 0 20px #7c5fcf;
+        }
+        .promo-submit {
+            background: #7c5fcf;
+            border: none;
+            border-radius: 16px;
+            width: 60px;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .promo-submit i {
+            font-size: 24px;
+        }
+        .promo-info-box {
+            background: #2a2734;
+            border-radius: 16px;
+            padding: 16px;
+            border-left: 4px solid #f0b90b;
+            font-size: 13px;
+            color: #c7b3ff;
+        }
+        .promo-info-box p {
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .promo-info-box p:last-child { margin-bottom: 0; }
+        .promo-info-box i { color: #f0b90b; width: 20px; }
+
+        /* ===== LIVE BETS SECTION ===== */
+        .live-bets-section {
+            background: #1e1b2a;
+            border-radius: 12px;
+            padding: 16px;
+            margin: 0 0 16px 0;
+            border: 1px solid #2a2734;
+        }
+        .live-bets-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .live-bets-header i { color: #f0b90b; font-size: 18px; }
+        .live-bets-header span { color: white; font-weight: 600; font-size: 14px; }
+        .live-bets-container { display: flex; flex-direction: column; gap: 8px; }
+        .live-bet-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #2a2734;
+            border-radius: 8px;
+            padding: 8px 12px;
+            border-left: 3px solid;
+        }
+        .live-bet-item.win { border-left-color: #2fb77e; }
+        .live-bet-item.lose { border-left-color: #f25a5a; }
+        .live-bet-left { display: flex; align-items: center; gap: 8px; }
+        .live-bet-game { font-weight: 600; color: white; font-size: 12px; min-width: 40px; }
+        .live-bet-user { display: flex; align-items: center; gap: 4px; }
+        .live-bet-username { color: #c7b3ff; font-weight: 600; font-size: 12px; }
+        .live-bet-tier { width: 14px; height: 14px; object-fit: contain; }
+        .live-bet-right { display: flex; align-items: center; gap: 12px; }
+        .live-bet-amount { display: flex; align-items: center; gap: 3px; }
+        .live-bet-amount img { width: 12px; height: 12px; object-fit: contain; }
+        .live-bet-amount span { color: white; font-weight: 600; font-size: 12px; }
+        .live-bet-payout { font-weight: 700; font-size: 12px; min-width: 40px; text-align: right; }
+        .live-bet-payout.win { color: #2fb77e; }
+        .live-bet-payout.lose { color: #f25a5a; }
+
+        /* ===== GAME PAGES ===== */
+        .game-header { display: flex; justify-content: space-between; align-items: center; margin: 16px 0; }
+        .game-time { color: #7a7499; font-size: 14px; }
+
+        .limbo-history-strip {
+            display: flex; gap: 8px; overflow-x: auto; padding: 16px 0; margin-bottom: 20px;
+            scrollbar-width: none; background: linear-gradient(90deg, transparent, #1e1b2a, transparent); border-radius: 40px;
+        }
+        .limbo-history-strip::-webkit-scrollbar { display: none; }
+        .history-multiplier {
+            background: linear-gradient(145deg, #2a2734, #1e1b2a);
+            border: 1px solid #5f4b8b; border-radius: 30px; padding: 8px 16px;
+            font-size: 14px; font-weight: 700; color: #f0b90b; white-space: nowrap; box-shadow: 0 4px 0 #3a2a5a;
+        }
+        .history-multiplier.high { color: #2fb77e; border-color: #2fb77e; }
+
+        .limbo-container {
+            background: linear-gradient(145deg, #1a1723, #0f0d17); border-radius: 30px; padding: 0;
+            margin-bottom: 24px; border: 1px solid #5f4b8b; position: relative; height: 300px;
+            overflow: hidden; box-shadow: 0 10px 0 #2a1f3a, inset 0 0 30px rgba(124, 95, 207, 0.2);
+        }
+        .stars {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(2px 2px at 20px 30px, #eee, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 40px 70px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 80px 120px, #ddd, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 160px 50px, #eee, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 200px 180px, #fff, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 260px 90px, #ddd, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 300px 210px, #eee, rgba(0,0,0,0)),
+                              radial-gradient(2px 2px at 350px 150px, #fff, rgba(0,0,0,0));
+            background-repeat: repeat; background-size: 400px 400px; opacity: 0.3; animation: starsMove 60s linear infinite;
+        }
+        @keyframes starsMove { from { transform: translateY(0); } to { transform: translateY(-400px); } }
+        .planet {
+            position: absolute; bottom: 0; left: 20px; width: 80px; height: 80px;
+            background: radial-gradient(circle at 30% 30%, #7c5fcf, #4a3f6e); border-radius: 50%;
+            box-shadow: 0 0 30px #7c5fcf; opacity: 0.3; filter: blur(5px); z-index: 0;
+        }
+        .planet2 {
+            position: absolute; top: 20px; right: 20px; width: 60px; height: 60px;
+            background: radial-gradient(circle at 70% 70%, #2fb77e, #1e7a56); border-radius: 50%;
+            box-shadow: 0 0 30px #2fb77e; opacity: 0.2; filter: blur(8px); z-index: 0;
+        }
+        .target-line {
+            position: absolute; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, transparent, #f0b90b, #7c5fcf, #f0b90b, transparent);
+            z-index: 5; box-shadow: 0 0 10px #f0b90b;
+        }
+        .target-line::before {
+            content: '🎯 TARGET'; position: absolute; right: 10px; top: -20px;
+            color: #f0b90b; font-size: 10px; font-weight: 600; text-shadow: 0 0 5px #f0b90b;
+        }
+        .astronaut {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+            width: 70px; height: 70px; z-index: 20; filter: drop-shadow(0 0 20px rgba(124, 95, 207, 0.8));
+            transition: bottom 2.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .astronaut img { width: 100%; height: 100%; object-fit: contain; }
+        .astronaut.flying { animation: flyShake 0.3s infinite alternate; }
+        @keyframes flyShake {
+            from { transform: translateX(-50%) rotate(-3deg); }
+            to { transform: translateX(-50%) rotate(3deg); }
+        }
+        .astronaut.explode { animation: explode 0.5s ease-out forwards; }
+        @keyframes explode {
+            0% { transform: translateX(-50%) scale(1); opacity: 1; filter: drop-shadow(0 0 20px #f25a5a); }
+            30% { transform: translateX(-50%) scale(1.5); opacity: 1; filter: drop-shadow(0 0 40px #f25a5a); }
+            60% { transform: translateX(-50%) scale(2); opacity: 0.7; filter: drop-shadow(0 0 60px #f25a5a); }
+            100% { transform: translateX(-50%) scale(3); opacity: 0; filter: drop-shadow(0 0 80px #f25a5a); }
+        }
+        .astronaut.disappear { animation: disappear 1s ease-out forwards; }
+        @keyframes disappear {
+            0% { transform: translateX(-50%) scale(1); opacity: 1; filter: drop-shadow(0 0 20px #2fb77e); }
+            40% { transform: translateX(-50%) scale(2) translateY(-50px); opacity: 1; filter: drop-shadow(0 0 40px #2fb77e); }
+            70% { transform: translateX(-50%) scale(3) translateY(-100px); opacity: 0.5; filter: drop-shadow(0 0 60px #2fb77e); }
+            100% { transform: translateX(-50%) scale(4) translateY(-150px); opacity: 0; filter: drop-shadow(0 0 80px #2fb77e); }
+        }
+        .multiplier-glass {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(26, 23, 35, 0.7); backdrop-filter: blur(10px); border-radius: 60px;
+            padding: 20px 40px; border: 2px solid rgba(124, 95, 207, 0.5);
+            box-shadow: 0 0 50px rgba(124, 95, 207, 0.3); z-index: 15; text-align: center;
+        }
+        .current-multiplier { font-size: 56px; font-weight: 800; color: white; font-family: monospace; text-shadow: 0 0 20px #7c5fcf; line-height: 1; }
+        .multiplier-label { font-size: 12px; color: #c7b3ff; letter-spacing: 2px; margin-top: 4px; }
+        .result-badge {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,0.7); backdrop-filter: blur(5px); border-radius: 40px;
+            padding: 8px 24px; border: 1px solid; z-index: 25; opacity: 0; transition: opacity 0.3s;
+        }
+        .result-badge.show { opacity: 1; }
+        .result-badge.win { border-color: #2fb77e; color: #2fb77e; }
+        .result-badge.lose { border-color: #f25a5a; color: #f25a5a; }
+
+        .limbo-control-panel {
+            background: #1e1b2a; border-radius: 20px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid #5f4b8b; box-shadow: 0 6px 0 #2a1f3a;
+        }
+        .control-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .control-label { color: #c7b3ff; font-weight: 600; font-size: 14px; }
+        .bet-input-group { display: flex; gap: 8px; align-items: center; }
+        .bet-input {
+            background: #2a2734; border: 1px solid #5f4b8b; border-radius: 12px;
+            padding: 12px 16px; color: white; font-weight: 700; font-size: 16px;
+            width: 120px; text-align: center; outline: none;
+        }
+        .bet-input:focus { border-color: #7c5fcf; box-shadow: 0 0 15px #7c5fcf; }
+        .bet-action-btn {
+            background: #2a2734; border: 1px solid #5f4b8b; border-radius: 12px;
+            padding: 12px 16px; color: #c7b3ff; font-weight: 600; font-size: 14px;
+            cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 0 #1a1528;
+        }
+        .bet-action-btn:hover { background: #35324a; transform: translateY(-2px); box-shadow: 0 6px 0 #1a1528; }
+        .bet-action-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #1a1528; }
+
+        .multiplier-target-row {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #2a2734; border-radius: 16px; padding: 16px; border: 1px solid #5f4b8b;
+        }
+        .multiplier-target { display: flex; align-items: center; gap: 12px; }
+        .multiplier-target-label { color: #7a7499; font-size: 14px; }
+        .multiplier-target-input {
+            background: #1e1b2a; border: 1px solid #5f4b8b; border-radius: 12px;
+            padding: 10px 16px; color: #f0b90b; font-weight: 700; font-size: 18px;
+            width: 100px; text-align: center; outline: none;
+        }
+        .multiplier-target-input:focus { border-color: #f0b90b; box-shadow: 0 0 15px #f0b90b; }
+        .target-info { color: #7a7499; font-size: 12px; display: flex; align-items: center; gap: 4px; }
+        .target-info i { color: #f0b90b; }
+
+        .action-buttons { display: flex; gap: 12px; margin-top: 20px; }
+        .action-btn {
+            flex: 1; padding: 16px; border-radius: 40px; font-weight: 700; font-size: 16px;
+            cursor: pointer; border: none; transition: all 0.2s; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .play-btn {
+            background: linear-gradient(135deg, #7c5fcf, #9f7aea); color: white; box-shadow: 0 6px 0 #4a3f6e;
+        }
+        .play-btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 9px 0 #4a3f6e; }
+        .play-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 3px 0 #4a3f6e; }
+        .play-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .history-section { margin-top: 20px; }
+        .history-title { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #7a7499; font-size: 13px; }
+        .history-grid { display: flex; gap: 8px; flex-wrap: wrap; }
+        .history-item {
+            width: 48px; height: 48px; background: linear-gradient(145deg, #2a2734, #1e1b2a);
+            border: 1px solid #5f4b8b; border-radius: 16px; display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 600; color: white; box-shadow: 0 4px 0 #1a1528;
+        }
+        .history-item.win { background: linear-gradient(145deg, #2fb77e, #1e7a56); border-color: #2fb77e; }
+
+        .roulette-container {
+            background: #1e1b2a; border-radius: 16px; padding: 20px; margin-bottom: 20px;
+            border: 1px solid #2a2734; text-align: center;
+        }
+        .roulette-wheel-wrapper { position: relative; display: flex; justify-content: center; margin: 20px 0 30px; }
+        .roulette-wheel {
+            width: 200px; height: 200px;
+            background: url('https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/4afaa06c-005b-4d37-85a7-44b9b76c2039.webp') no-repeat center/contain;
+            transition: transform 3s cubic-bezier(0.25, 0.1, 0.15, 1);
+        }
+        .roulette-wheel.spinning { animation: spinWheel 3s ease-in-out; }
+        @keyframes spinWheel { 0% { transform: rotate(0deg); } 100% { transform: rotate(1440deg); } }
+        .result-display {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #2a2734; border-radius: 12px; padding: 16px 20px; margin: 20px 0; border: 1px solid #5f4b8b;
+        }
+        .player-result, .house-result { text-align: center; }
+        .result-label { color: #7a7499; font-size: 12px; }
+        .result-number { font-size: 32px; font-weight: 800; color: #f0b90b; }
+        .result-vs { font-size: 24px; font-weight: 700; color: #7a7499; }
+        .winner-badge { background: #7c5fcf; color: white; padding: 8px 16px; border-radius: 30px; font-weight: 600; font-size: 14px; margin-top: 10px; display: inline-block; }
+
+        .mines-grid {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+            background: #1e1b2a; border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid #2a2734;
+        }
+        .mine-cell {
+            aspect-ratio: 1; background: #2a2734; border-radius: 8px; display: flex;
+            align-items: center; justify-content: center; cursor: pointer; border: 1px solid #5f4b8b; transition: all 0.2s;
+        }
+        .mine-cell:hover { border-color: #9f7aea; }
+        .mine-cell img { width: 60%; height: 60%; object-fit: contain; }
+        .mine-cell.revealed { cursor: default; }
+        .multiplier-box {
+            background: #1e1b2a; border-radius: 12px; padding: 16px; display: flex;
+            justify-content: space-between; margin-bottom: 20px; border: 1px solid #5f4b8b;
+        }
+        .multiplier-label { color: #7a7499; }
+        .multiplier-value { color: #f0b90b; font-weight: 800; font-size: 24px; }
+        .mines-control { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+        .mines-value-group {
+            display: flex; align-items: center; gap: 8px; background: #2a2734; border-radius: 8px; border: 1px solid #5f4b8b;
+        }
+        .mines-value { padding: 12px 16px; color: #f0b90b; font-weight: 700; font-size: 16px; min-width: 40px; text-align: center; }
+        .mines-btn {
+            background: none; border: none; width: 44px; height: 44px; color: #c7b3ff; font-weight: 700; font-size: 18px; cursor: pointer;
+        }
+        .mines-btn:first-of-type { border-right: 1px solid #5f4b8b; }
+        .mines-btn:last-of-type { border-left: 1px solid #5f4b8b; }
+
+        .tower-game-container {
+            display: flex; gap: 12px; margin: 20px 0; flex-direction: row-reverse;
+            background: #1e1b2a; border-radius: 16px; padding: 20px; border: 1px solid #2a2734;
+        }
+        .multiplier-side { width: 70px; display: flex; flex-direction: column-reverse; gap: 6px; }
+        .multiplier-side-item {
+            background: #2a2734; border: 1px solid #5f4b8b; border-radius: 8px; padding: 8px 4px;
+            text-align: center; font-weight: 600; font-size: 13px; color: #f0b90b; height: 42px;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .multiplier-side-item.current { background: #7c5fcf; color: white; }
+        .towers-wrapper { flex: 1; display: flex; flex-direction: column-reverse; gap: 6px; }
+        .tower-row { display: flex; gap: 6px; height: 42px; }
+        .tower-cell {
+            flex: 1; background: #2a2734; border: 1px solid #5f4b8b; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .tower-cell:hover { border-color: #9f7aea; }
+        .tower-cell img { width: 70%; height: 70%; object-fit: contain; }
+        .difficulty-selector { display: flex; gap: 8px; margin-top: 12px; }
+        .difficulty-btn {
+            flex: 1; padding: 14px; background: #2a2734; border: 1px solid #5f4b8b;
+            border-radius: 8px; color: #7a7499; font-weight: 600; cursor: pointer;
+        }
+        .difficulty-btn.active { background: #7c5fcf; color: white; }
+
+        .bonus-header { display: flex; justify-content: space-between; margin: 0 0 20px 0; padding-top: 10px; }
+        .bonus-time { color: #7a7499; font-size: 16px; }
+        .daily-card, .treasure-card {
+            background: #1e1b2a; border-radius: 16px; padding: 20px; margin-bottom: 20px; border: 1px solid #5f4b8b;
+        }
+        .daily-header, .treasure-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+        .daily-header span, .treasure-header span { color: white; font-size: 20px; font-weight: 700; }
+        .daily-header img, .treasure-header img { width: 40px; height: 40px; object-fit: contain; }
+        .daily-timer, .treasure-timer {
+            background: #2a2734; border-radius: 20px; padding: 8px 16px; display: inline-block; margin-bottom: 16px; color: #c7b3ff;
+        }
+        .daily-btn, .treasure-btn {
+            background: #7c5fcf; border: none; border-radius: 40px; padding: 14px;
+            color: white; width: 100%; font-weight: 600; cursor: pointer;
+        }
+        .daily-btn.disabled, .treasure-btn.disabled { background: #2a2734; color: #7a7499; cursor: not-allowed; }
+        .cases-title { color: white; font-size: 18px; font-weight: 700; margin: 20px 0 16px; }
+        .cases-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+        .case-item {
+            background: #1e1b2a; border: 1px solid #2a2734; border-radius: 12px; padding: 16px; text-align: center;
+        }
+        .case-icon { width: 48px; height: 48px; object-fit: contain; margin-bottom: 8px; }
+        .case-name { color: white; font-weight: 700; margin-bottom: 8px; }
+        .case-level { display: flex; align-items: center; justify-content: center; gap: 4px; color: #7a7499; font-size: 11px; margin-bottom: 12px; }
+        .case-level img { width: 16px; height: 16px; }
+        .case-btn {
+            background: #7c5fcf; border: none; border-radius: 30px; padding: 10px; color: white; width: 100%; cursor: pointer;
+        }
+        .case-btn.locked { background: #2a2734; color: #7a7499; cursor: not-allowed; }
+        .case-large {
+            grid-column: span 2; background: #1e1b2a; border: 2px solid #50c878; border-radius: 16px;
+            padding: 20px; display: flex; align-items: center; gap: 16px;
+        }
+        .case-large-icon { width: 70px; height: 70px; object-fit: contain; }
+        .case-large-name { color: white; font-size: 22px; font-weight: 800; }
+        .case-large-level { display: flex; align-items: center; gap: 4px; color: #7a7499; font-size: 12px; margin: 4px 0 12px; }
+        .case-large-level img { width: 18px; height: 18px; }
+        .case-large-btn {
+            background: #7c5fcf; border: none; border-radius: 30px; padding: 12px; color: white; width: 100%; cursor: pointer;
+        }
+        .case-large-btn.locked { background: #2a2734; color: #7a7499; cursor: not-allowed; }
+
+        .chat-page {
+            padding: 0; height: calc(100vh - 140px); display: flex; flex-direction: column;
+        }
+        .chat-container {
+            background: #1e1b2a; border-radius: 0; border: none; overflow: hidden;
+            flex: 1; display: flex; flex-direction: column; height: 100%;
+        }
+        .chat-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 16px; background: #2a2734; border-bottom: 1px solid #5f4b8b;
+        }
+        .chat-header h4 { color: white; font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+        .chat-header h4 i { color: #c7b3ff; }
+        .chat-online { background: #2fb77e; color: white; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .chat-messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+        .chat-message { display: flex; gap: 8px; width: 100%; animation: messageSlide 0.3s; }
+        @keyframes messageSlide { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+        .chat-avatar {
+            width: 36px; height: 36px; border-radius: 8px; background: #7c5fcf;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+            overflow: hidden; border: 2px solid #5f4b8b;
+        }
+        .chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .chat-bubble {
+            max-width: 70%; background: #2a2734; border-radius: 12px; padding: 8px 12px;
+            border: 1px solid #5f4b8b; position: relative;
+        }
+        .chat-bubble::before {
+            content: ''; position: absolute; left: -8px; top: 10px; width: 0; height: 0;
+            border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-right: 8px solid #2a2734;
+        }
+        .chat-user { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; flex-wrap: wrap; }
+        .chat-username { font-size: 12px; font-weight: 600; color: #c7b3ff; }
+        .chat-tier-icon { width: 16px; height: 16px; object-fit: contain; }
+        .chat-text { font-size: 12px; color: white; word-break: break-word; }
+        .chat-time { font-size: 9px; color: #7a7499; margin-top: 4px; text-align: right; }
+        .chat-claim-btn {
+            background: #2fb77e; color: white; border: none; border-radius: 20px;
+            padding: 4px 12px; font-size: 10px; font-weight: 600; margin-left: 8px; cursor: pointer;
+        }
+        .chat-claim-btn:hover { background: #3acf8e; }
+        .chat-claim-btn.claimed { background: #2a2734; color: #7a7499; cursor: not-allowed; }
+        .chat-input-area {
+            display: flex; gap: 8px; padding: 12px; background: #2a2734;
+            border-top: 1px solid #5f4b8b; align-items: center; flex-shrink: 0;
+        }
+        .chat-input {
+            flex: 1; background: #1e1b2a; border: 1px solid #5f4b8b; border-radius: 30px;
+            padding: 10px 16px; color: white; font-size: 13px; outline: none; height: 40px;
+        }
+        .chat-input:focus { border-color: #7c5fcf; }
+        .chat-gift-btn {
+            width: 40px; height: 40px; background: #7c5fcf; border: none; border-radius: 40px;
+            color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .chat-gift-btn:hover { background: #9f7aea; }
+        .chat-send {
+            width: 40px; height: 40px; background: #7c5fcf; border: none; border-radius: 40px;
+            color: white; font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .chat-send:hover:not(:disabled) { background: #9f7aea; }
+        .chat-send:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .profile-card {
+            background: #1e1b2a; border-radius: 16px; padding: 20px; border: 1px solid #2a2734; margin: 16px 0;
+        }
+        .profile-row { display: flex; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid #2a2734; }
+        .profile-row:last-child { border-bottom: none; }
+        .profile-label { color: #7a7499; }
+        .profile-value { color: white; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+        .profile-value img { width: 24px; height: 24px; }
+        .xp-bar { width: 100%; height: 8px; background: #2a2734; border-radius: 4px; margin: 8px 0 16px; overflow: hidden; }
+        .xp-fill { height: 100%; background: linear-gradient(90deg, #7c5fcf, #9f7aea); transition: width 0.3s; }
+        .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
+        .stat-item { text-align: center; }
+        .stat-label { font-size: 11px; color: #7a7499; }
+        .stat-value { font-size: 16px; font-weight: 700; color: white; }
+        .stat-value.profit { color: #2fb77e; }
+        .profile-action-btn {
+            width: 100%; padding: 16px; background: #2a2734; border: 1px solid #5f4b8b;
+            border-radius: 8px; color: white; margin-bottom: 8px; cursor: pointer;
+        }
+        .logout-btn {
+            width: 100%; padding: 18px; background: #f25a5a; border: none;
+            border-radius: 8px; color: white; margin-top: 8px; cursor: pointer;
+        }
+
+        .gift-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.9); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 3000;
+        }
+        .gift-modal.active { display: flex; }
+        .gift-content {
+            background: #1e1b2a; border-radius: 24px; padding: 30px 25px;
+            width: 90%; max-width: 320px; border: 2px solid #7c5fcf; position: relative;
+        }
+        .gift-content h2 {
+            color: white; font-size: 24px; font-weight: 700; margin-bottom: 20px; text-align: center;
+            background: linear-gradient(135deg, #c7b3ff, #9f7aea); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .gift-close { position: absolute; top: 16px; right: 16px; color: #7a7499; font-size: 24px; cursor: pointer; }
+        .gift-info {
+            background: #2a2734; border-radius: 12px; padding: 16px; margin-bottom: 20px; border-left: 4px solid #f0b90b;
+        }
+        .gift-info p { color: #7a7499; font-size: 13px; margin-bottom: 8px; }
+        .gift-info p:last-child { margin-bottom: 0; }
+        .gift-info span { color: #f0b90b; font-weight: 600; }
+        .gift-input {
+            background: #2a2734; border: 1px solid #5f4b8b; border-radius: 8px;
+            padding: 14px 16px; color: white; font-size: 14px; outline: none; width: 100%; margin-bottom: 16px;
+        }
+        .gift-input:focus { border-color: #7c5fcf; }
+        .gift-button {
+            background: #7c5fcf; border: none; border-radius: 40px; padding: 14px;
+            color: white; font-weight: 600; width: 100%; cursor: pointer;
+        }
+
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
+            display: none; justify-content: center; align-items: center; z-index: 2000;
+        }
+        .modal-popup {
+            background: #1e1b2a; border-radius: 24px; padding: 24px;
+            width: 90%; max-width: 320px; border: 2px solid #7c5fcf; position: relative;
+        }
+        .modal-popup h2 {
+            color: white; font-size: 24px; font-weight: 700; margin-bottom: 20px; text-align: center;
+            background: linear-gradient(135deg, #c7b3ff, #9f7aea); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .modal-close { position: absolute; top: 16px; right: 16px; color: #7a7499; font-size: 24px; cursor: pointer; }
+        .preview-box { width: 120px; height: 120px; border-radius: 8px; overflow: hidden; border: 3px solid #7c5fcf; margin: 0 auto 20px; }
+        .preview-box img { width: 100%; height: 100%; object-fit: cover; }
+        .pp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+        .pp-item {
+            aspect-ratio: 1; border-radius: 8px; overflow: hidden; border: 2px solid #2a2734; cursor: pointer;
+        }
+        .pp-item:hover { border-color: #7c5fcf; }
+        .pp-item.selected { border-color: #7c5fcf; }
+        .pp-item img { width: 100%; height: 100%; object-fit: cover; }
+
+        .settings-form { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .settings-input {
+            background: #2a2734; border: 1px solid #5f4b8b; border-radius: 8px;
+            padding: 14px 16px; color: white; font-size: 14px; outline: none;
+        }
+        .modal-button {
+            background: #7c5fcf; border: none; border-radius: 40px; padding: 14px;
+            color: white; font-weight: 600; width: 100%; cursor: pointer;
+        }
+        .error-message { color: #f25a5a; font-size: 12px; margin-top: 4px; display: none; }
+
+        .notification {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            background: #1e1b2a; border: 2px solid; border-radius: 40px;
+            padding: 16px 32px; color: white; font-weight: 600; z-index: 3000;
+            display: flex; align-items: center; gap: 12px;
+            animation: slideDown 0.3s ease-out;
+        }
+        .notification.win { border-color: #2fb77e; }
+        .notification.lose { border-color: #f25a5a; }
+        .notification img { width: 28px; height: 28px; object-fit: contain; }
+        @keyframes slideDown {
+            from { transform: translate(-50%, -100px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        .case-open-animation {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: flex; justify-content: center; align-items: center;
+            z-index: 2000;
+        }
+        .case-open-content {
+            background: #1e1b2a; border-radius: 24px; padding: 40px; text-align: center;
+            border: 3px solid #7c5fcf;
+        }
+        .case-open-icon { width: 100px; height: 100px; margin: 0 auto 20px; animation: shakeGlow 0.8s ease-in-out; }
+        @keyframes shakeGlow {
+            0%, 100% { transform: rotate(0deg) scale(1); filter: drop-shadow(0 0 10px #7c5fcf); }
+            50% { transform: rotate(10deg) scale(1.2); filter: drop-shadow(0 0 30px #9f7aea); }
+        }
+        .case-open-icon img { width: 100%; height: 100%; object-fit: contain; }
+        .case-open-reward { font-size: 48px; font-weight: 800; color: #f0b90b; margin: 10px 0; }
+        .case-open-text { color: white; font-size: 18px; margin-bottom: 20px; }
+        .case-open-button {
+            background: #7c5fcf; border: none; border-radius: 40px; padding: 15px 40px;
+            color: white; font-weight: 700; cursor: pointer;
+        }
+
+        .bottom-nav {
+            position: fixed; bottom: 0; max-width: 375px; width: 100%; background: #13111c;
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 12px 0 18px; border-top: 1px solid #2a2734;
+        }
+        .nav-item {
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            color: #7a7499; font-size: 12px; cursor: pointer;
+        }
+        .nav-item.active { color: #c7b3ff; }
+        .nav-item i { font-size: 24px; }
+    </style>
+</head>
+<body>
+    <div class="phone-frame">
+        <!-- ===== HEADER ===== -->
+        <div class="top-header">
+            <img class="logo-image" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/5f3864a7-c0de-4438-b8d0-2c2f5b8d45ad.png" alt="GrowGem" id="logoDoubleClick">
+            
+            <div class="balance-card" id="balanceCard">
+                <img class="balance-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/7e7c0349-9d99-464e-8544-ab82a841a385.png" alt="DL">
+                <span class="balance-amount" id="balanceAmount">1.00</span>
+            </div>
+            
+            <div id="authContainer" class="auth-buttons">
+                <button class="btn-login" onclick="showModal('login')">Login</button>
+                <button class="btn-register" onclick="showModal('register')">Registrasi</button>
+            </div>
+            <div id="userProfile" class="user-avatar" style="display: none;" onclick="openProfile()">
+                <img id="userAvatarImg" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/c7993bbc-82a1-4792-8381-88d10da00977.jpg" alt="Avatar">
+            </div>
+        </div>
+
+        <!-- ===== HOME PAGE ===== -->
+        <div id="homePage" class="home-page">
+            <div class="slider-section">
+                <div class="slider-container">
+                    <div class="banner-card">
+                        <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/f887524a-d6de-41de-95db-347a099e12e6.jpg" alt="Banner">
+                    </div>
+                    <div class="banner-card">
+                        <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/0ac3544d-e47f-4542-a3c6-51c9b202a780.png" alt="Banner 2">
+                    </div>
+                </div>
+            </div>
+
+            <div class="original-section">
+                <div class="original-header">
+                    <div class="header-left"><h3>Original</h3></div>
+                </div>
+                <div class="game-grid-scroll">
+                    <div class="game-grid">
+                        <div class="game-card" onclick="openReme()">
+                            <img class="game-card-img" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ac1f727f-7737-4ff4-9f39-e0f7812d352b.png" alt="Reme">
+                        </div>
+                        <div class="game-card" onclick="openMines()">
+                            <img class="game-card-img" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/6189f055-f5f8-48a4-9bd1-b095e0eb5d28.jpg" alt="Mines">
+                        </div>
+                        <div class="game-card" onclick="openTowers()">
+                            <img class="game-card-img" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/f928b25a-a80c-4039-a4ab-3c100e851b7e.jpg" alt="Towers">
+                        </div>
+                        <div class="game-card" onclick="openLimbo()">
+                            <img class="game-card-img" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/fb83d517-1ca3-485c-8f74-d592e5820d78.png" alt="Limbo">
+                        </div>
+                        <div class="game-card">
+                            <img class="game-card-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='150' viewBox='0 0 100 150'%3E%3Crect width='100' height='150' fill='%2330274e'/%3E%3Ctext x='50' y='80' font-size='22' text-anchor='middle' fill='%23c7b3ff'%3ENEW%3C/text%3E%3C/svg%3E" alt="New">
+                        </div>
+                        <div class="game-card">
+                            <img class="game-card-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='150' viewBox='0 0 100 150'%3E%3Crect width='100' height='150' fill='%2330274e'/%3E%3Ctext x='50' y='80' font-size='22' text-anchor='middle' fill='%23c7b3ff'%3EHILO%3C/text%3E%3C/svg%3E" alt="Hilo">
+                        </div>
+                        <div class="game-card">
+                            <img class="game-card-img" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='150' viewBox='0 0 100 150'%3E%3Crect width='100' height='150' fill='%2330274e'/%3E%3Ctext x='50' y='85' font-size='40' text-anchor='middle' fill='%23c7b3ff'%3EA%3C/text%3E%3C/svg%3E" alt="A">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== POPULAR SLOTS ===== -->
+            <div class="popular-section">
+                <div class="section-header">
+                    <h2>Slot Populer</h2>
+                </div>
+                <div class="slot-row">
+                    <div class="slot-card"><div class="slot-icon"><i class="fas fa-dragon"></i></div><span class="slot-title">TRAMP DAY</span><span class="slot-provider">BGAMING</span></div>
+                    <div class="slot-card"><div class="slot-icon"><i class="fas fa-spades"></i></div><span class="slot-title">BLACKJACK</span><span class="slot-provider">BGAMING</span></div>
+                    <div class="slot-card"><div class="slot-icon"><i class="fas fa-merge"></i></div><span class="slot-title">MERGE UP</span><span class="slot-provider">BGAMING</span></div>
+                    <div class="slot-card"><div class="slot-icon"><i class="fas fa-dice"></i></div><span class="slot-title">LIMBO</span><span class="slot-provider">BGAMING</span></div>
+                    <div class="slot-card"><div class="slot-icon"><i class="fas fa-coins"></i></div><span class="slot-title">COIN FLIP</span><span class="slot-provider">BGAMING</span></div>
+                </div>
+            </div>
+
+            <!-- ===== LIVE BETS SECTION ===== -->
+            <div class="live-bets-section">
+                <div class="live-bets-header">
+                    <i class="fas fa-fire"></i>
+                    <span>LIVE BETS</span>
+                </div>
+                <div class="live-bets-container" id="liveBetsContainer"></div>
+            </div>
+        </div>
+
+        <!-- ===== WALLET PAGE ===== -->
+        <div id="walletPage" class="wallet-page">
+            <div class="wallet-header">
+                <h2>Dompet</h2>
+                <button class="promo-header-btn" onclick="openPromoModal()">
+                    <i class="fas fa-ticket-alt"></i>
+                    <span>Kode Promo</span>
+                </button>
+            </div>
+
+            <div class="wallet-balance">
+                <div class="wallet-balance-label">Saldo Tersedia</div>
+                <div class="wallet-balance-amount">
+                    <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/7e7c0349-9d99-464e-8544-ab82a841a385.png" alt="DL">
+                    <span id="walletBalanceAmount">1.00</span>
+                </div>
+            </div>
+
+            <div class="wallet-grid">
+                <div class="wallet-card" onclick="alert('Deposit (next update)')">
+                    <i class="fas fa-arrow-down"></i>
+                    <div class="wallet-card-title">Deposit</div>
+                    <div class="wallet-card-desc">Tambah saldo</div>
+                </div>
+                <div class="wallet-card" onclick="alert('Withdraw (next update)')">
+                    <i class="fas fa-arrow-up"></i>
+                    <div class="wallet-card-title">Withdraw</div>
+                    <div class="wallet-card-desc">Tarik saldo</div>
+                </div>
+                <div class="wallet-card" onclick="alert('Transfer (next update)')">
+                    <i class="fas fa-exchange-alt"></i>
+                    <div class="wallet-card-title">Transfer</div>
+                    <div class="wallet-card-desc">Kirim ke user</div>
+                </div>
+                <div class="wallet-card" onclick="alert('Riwayat Transaksi')">
+                    <i class="fas fa-history"></i>
+                    <div class="wallet-card-title">Riwayat</div>
+                    <div class="wallet-card-desc">Transaksi</div>
+                </div>
+            </div>
+
+            <div class="wallet-history">
+                <div class="wallet-history-title">
+                    <i class="fas fa-clock" style="color: #c7b3ff;"></i>
+                    <span>Riwayat Transaksi</span>
+                </div>
+                <div id="walletHistoryList">
+                    <div class="wallet-history-item">
+                        <div class="wallet-history-left">
+                            <div class="wallet-history-icon"><i class="fas fa-gift"></i></div>
+                            <div class="wallet-history-info">
+                                <h4>Bonus Harian</h4>
+                                <p>Hari ini, 10:30</p>
+                            </div>
+                        </div>
+                        <div class="wallet-history-amount plus">+1.00</div>
+                    </div>
+                    <div class="wallet-history-item">
+                        <div class="wallet-history-left">
+                            <div class="wallet-history-icon"><i class="fas fa-dice"></i></div>
+                            <div class="wallet-history-info">
+                                <h4>Taruhan Limbo</h4>
+                                <p>Kemarin, 22:15</p>
+                            </div>
+                        </div>
+                        <div class="wallet-history-amount minus">-2.50</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== LIMBO PAGE ===== -->
+        <div id="limboPage" class="limbo-page">
+            <div class="game-header">
+                <div class="game-time" id="limboTime"></div>
+            </div>
+
+            <div class="limbo-history-strip" id="limboHistoryStrip">
+                <div class="history-multiplier">2.84x</div>
+                <div class="history-multiplier">1.30x</div>
+                <div class="history-multiplier">1.08x</div>
+                <div class="history-multiplier high">3.51x</div>
+                <div class="history-multiplier">1.98x</div>
+            </div>
+
+            <div class="limbo-container" id="limboContainer">
+                <div class="stars"></div>
+                <div class="planet"></div>
+                <div class="planet2"></div>
+                <div class="target-line" id="targetLine" style="bottom: 25%;"></div>
+                
+                <div class="multiplier-glass">
+                    <div class="current-multiplier" id="currentMultiplier">1.00x</div>
+                    <div class="multiplier-label">CURRENT MULTIPLIER</div>
+                </div>
+                
+                <div class="result-badge" id="resultBadge">
+                    <span id="resultText"></span>
+                </div>
+                
+                <div class="astronaut" id="astronaut">
+                    <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/be806925-7907-43a2-840b-3f6388eb152d.png" alt="Astronot">
+                </div>
+            </div>
+
+            <div class="limbo-control-panel">
+                <div class="control-row">
+                    <span class="control-label">Jumlah Taruhan</span>
+                    <div class="bet-input-group">
+                        <input type="number" class="bet-input" id="limboBetAmount" value="1.00" min="0.1" step="0.1">
+                        <button class="bet-action-btn" onclick="setLimboBetAmount('half')">½</button>
+                        <button class="bet-action-btn" onclick="setLimboBetAmount('double')">2×</button>
+                    </div>
+                </div>
+
+                <div class="multiplier-target-row">
+                    <div class="multiplier-target">
+                        <span class="multiplier-target-label">Target</span>
+                        <input type="number" class="multiplier-target-input" id="targetMultiplier" value="2.00" min="1.01" max="1000" step="0.01">
+                    </div>
+                    <div class="target-info">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Min 1.01x</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn play-btn" id="playBtn" onclick="playLimbo()">TERBANG</button>
+            </div>
+
+            <div class="history-section">
+                <div class="history-title">
+                    <i class="fas fa-history"></i>
+                    <span>Riwayat Penerbangan</span>
+                </div>
+                <div class="history-grid" id="limboHistory"></div>
+            </div>
+        </div>
+
+        <!-- ===== REME PAGE ===== -->
+        <div id="remePage" class="reme-page">
+            <div class="game-header">
+                <div class="game-time" id="remeTime"></div>
+            </div>
+            <div class="roulette-container">
+                <div class="roulette-wheel-wrapper">
+                    <div class="roulette-wheel" id="rouletteWheel"></div>
+                </div>
+                <div class="result-display">
+                    <div class="player-result">
+                        <div class="result-label">Anda</div>
+                        <div class="result-number" id="playerNumber">0</div>
+                    </div>
+                    <div class="result-vs">vs</div>
+                    <div class="house-result">
+                        <div class="result-label">House</div>
+                        <div class="result-number" id="houseNumber">0</div>
+                    </div>
+                </div>
+                <div class="winner-badge" id="winnerBadge" style="display: none;">Menunggu Spin...</div>
+            </div>
+            <div class="limbo-control-panel">
+                <div class="control-row">
+                    <span class="control-label">Jumlah Taruhan</span>
+                    <div class="bet-input-group">
+                        <input type="number" class="bet-input" id="remeBetAmount" value="1.00" min="0.1" step="0.1">
+                        <button class="bet-action-btn" onclick="setRemeBetAmount('half')">½</button>
+                        <button class="bet-action-btn" onclick="setRemeBetAmount('double')">2×</button>
+                    </div>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn play-btn" id="spinBtn" onclick="spinRoulette()">SPIN</button>
+            </div>
+            <div class="history-section">
+                <div class="history-title"><i class="fas fa-history"></i><span>Riwayat Spin</span></div>
+                <div class="history-grid" id="remeHistory"></div>
+            </div>
+        </div>
+
+        <!-- ===== MINES PAGE ===== -->
+        <div id="minesPage" class="mines-page">
+            <div class="game-header">
+                <div class="game-time" id="minesTime"></div>
+            </div>
+            <div class="mines-grid" id="minesGrid"></div>
+            <div class="limbo-control-panel">
+                <div class="control-row">
+                    <span class="control-label">Bet Amount</span>
+                    <div class="bet-input-group">
+                        <input type="number" class="bet-input" id="betAmount" value="1.00" min="0.1" step="0.1">
+                        <button class="bet-action-btn" onclick="setBetAmount('half')">½</button>
+                        <button class="bet-action-btn" onclick="setBetAmount('double')">2×</button>
+                    </div>
+                </div>
+                <div class="mines-control">
+                    <span class="control-label">Mines</span>
+                    <div class="mines-value-group">
+                        <button class="mines-btn" onclick="changeMines(-1)">−</button>
+                        <span class="mines-value" id="minesCount">1</span>
+                        <button class="mines-btn" onclick="changeMines(1)">+</button>
+                    </div>
+                </div>
+            </div>
+            <div class="multiplier-box">
+                <span class="multiplier-label">Multiplier</span>
+                <span class="multiplier-value" id="multiplierDisplay">1.05×</span>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn play-btn" id="betBtn" onclick="startGame()">BET</button>
+                <button class="action-btn play-btn" id="cashoutBtn" onclick="cashout()" disabled style="background:#2fb77e; box-shadow:0 4px 0 #1e7a56;">CASHOUT</button>
+            </div>
+        </div>
+
+        <!-- ===== TOWERS PAGE ===== -->
+        <div id="towersPage" class="towers-page">
+            <div class="game-header">
+                <div class="game-time" id="towersTime"></div>
+            </div>
+            <div class="tower-game-container">
+                <div class="multiplier-side" id="multiplierSide"></div>
+                <div class="towers-wrapper" id="towersWrapper"></div>
+            </div>
+            <div class="limbo-control-panel">
+                <div class="control-row">
+                    <span class="control-label">Jumlah Taruhan</span>
+                    <div class="bet-input-group">
+                        <input type="number" class="bet-input" id="towersBetAmount" value="1.00" min="0.1" step="0.1">
+                        <button class="bet-action-btn" onclick="setTowersBetAmount('half')">½</button>
+                        <button class="bet-action-btn" onclick="setTowersBetAmount('double')">2×</button>
+                    </div>
+                </div>
+                <div class="difficulty-selector">
+                    <button class="difficulty-btn active" id="diffNormal" onclick="setTowersDifficulty('normal')">Normal</button>
+                    <button class="difficulty-btn" id="diffHard" onclick="setTowersDifficulty('hard')">Hard</button>
+                </div>
+            </div>
+            <div class="action-buttons">
+                <button class="action-btn play-btn" id="towersBetBtn" onclick="towersAction()">MULAI</button>
+                <button class="action-btn play-btn" id="towersCashoutBtn" onclick="towersCashout()" disabled style="background:#2fb77e; box-shadow:0 4px 0 #1e7a56;">CASHOUT</button>
+            </div>
+            <div class="history-section">
+                <div class="history-title"><i class="fas fa-history"></i><span>Riwayat Game</span></div>
+                <div class="history-grid" id="towersHistory"></div>
+            </div>
+        </div>
+
+        <!-- ===== BONUS PAGE ===== -->
+        <div id="bonusPage" class="bonus-page">
+            <div class="bonus-header">
+                <div class="bonus-time" id="bonusTime"></div>
+            </div>
+            <div class="daily-card">
+                <div class="daily-header">
+                    <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ab143915-5041-4756-9f5a-b61103a9fef0.webp">
+                    <span>Hadiah Harian</span>
+                </div>
+                <div class="daily-timer" id="dailyTimer">Siap diklaim!</div>
+                <button class="daily-btn" id="dailyBtn" onclick="claimDaily()">Klaim Hadiah</button>
+            </div>
+            <div class="treasure-card">
+                <div class="treasure-header">
+                    <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/9a711cdb-1158-4a11-ab15-06067e8ff2d0.png">
+                    <span>GrowGem Treasure</span>
+                </div>
+                <div class="treasure-timer" id="treasureTimer">Siap diklaim!</div>
+                <button class="treasure-btn" id="treasureBtn" onclick="claimTreasure()">Klaim Treasure</button>
+            </div>
+            <div class="cases-title">Koleksi Case</div>
+            <div class="cases-grid">
+                <div class="case-item">
+                    <img class="case-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/a6b138ba-a5ca-4ddc-8831-441df0d03c6b.png">
+                    <div class="case-name">Bronze</div>
+                    <div class="case-level"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/6cba055f-34b9-48af-a4e1-0ef8d173f6e4.png"> Lv.1</div>
+                    <button class="case-btn" id="bronzeBtn" onclick="openCase('bronze')">Open</button>
+                </div>
+                <div class="case-item">
+                    <img class="case-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/52314e93-a926-4e4a-8587-f25d6e539942.png">
+                    <div class="case-name">Silver</div>
+                    <div class="case-level"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/3eed7907-7f43-400d-a0b2-4dcf42d3de0e.png"> Lv.10</div>
+                    <button class="case-btn" id="silverBtn" onclick="openCase('silver')">Open</button>
+                </div>
+                <div class="case-item">
+                    <img class="case-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ff3453c4-415b-4b09-a8fd-9656b4a5f1af.png">
+                    <div class="case-name">Gold</div>
+                    <div class="case-level"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/82c90fcf-4b86-4b28-9487-8dbf87ce0357.png"> Lv.20</div>
+                    <button class="case-btn" id="goldBtn" onclick="openCase('gold')">Open</button>
+                </div>
+                <div class="case-item">
+                    <img class="case-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/5b180c2e-d5cc-4cd9-a063-51c7552e7f5a.png">
+                    <div class="case-name">Diamond</div>
+                    <div class="case-level"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/8d773a86-f31c-44a8-b694-7ce87f4ef1d5.png"> Lv.30</div>
+                    <button class="case-btn" id="diamondBtn" onclick="openCase('diamond')">Open</button>
+                </div>
+            </div>
+            <div class="case-large">
+                <img class="case-large-icon" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/7e0b4dc6-519e-41c8-98d5-dad0eba69265.png">
+                <div>
+                    <div class="case-large-name">Emerald</div>
+                    <div class="case-large-level"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/208c52b5-99a0-4222-97b4-9af284a98159.png"> Lv.40</div>
+                    <button class="case-large-btn" id="emeraldBtn" onclick="openCase('emerald')">Open</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== CHAT PAGE ===== -->
+        <div id="chatPage" class="chat-page">
+            <div class="chat-container">
+                <div class="chat-header">
+                    <h4><i class="fas fa-globe"></i> Global Chat</h4>
+                    <span class="chat-online" id="onlineCount">0 online</span>
+                </div>
+                <div class="chat-messages" id="chatMessages"></div>
+                <div class="chat-input-area">
+                    <input type="text" class="chat-input" id="chatInput" placeholder="Ketik pesan..." maxlength="100">
+                    <button class="chat-gift-btn" onclick="openGiftModal()"><i class="fas fa-gift"></i></button>
+                    <button class="chat-send" id="chatSendBtn" onclick="sendChatMessage()" disabled><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PROFILE PAGE ===== -->
+        <div id="profilePage" class="profile-page">
+            <div class="profile-card">
+                <div class="profile-row"><span class="profile-label">Username</span><span class="profile-value" id="profileUsername">-</span></div>
+                <div class="profile-row"><span class="profile-label">Tier</span><span class="profile-value" id="profileTier"><img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/6cba055f-34b9-48af-a4e1-0ef8d173f6e4.png"> Bronze</span></div>
+                <div class="profile-row"><span class="profile-label">Level</span><span class="profile-value" id="profileLevel">1</span></div>
+                <div class="profile-row"><span class="profile-label">XP</span><span class="profile-value" id="profileXP">0 / 10000</span></div>
+                <div class="xp-bar"><div class="xp-fill" id="xpProgress" style="width:0%"></div></div>
+            </div>
+            <div class="stat-grid">
+                <div class="stat-item"><div class="stat-label">Total Bet</div><div class="stat-value" id="statTotalBet">0</div></div>
+                <div class="stat-item"><div class="stat-label">Total Win</div><div class="stat-value" id="statTotalWin">0</div></div>
+                <div class="stat-item"><div class="stat-label">Profit</div><div class="stat-value profit" id="statProfit">0</div></div>
+            </div>
+            <button class="profile-action-btn" onclick="openPPSelector()">Ganti Foto Profile</button>
+            <button class="profile-action-btn" onclick="openSettingsModal()">Account Settings</button>
+            <button class="logout-btn" onclick="logout()">LOG OUT</button>
+        </div>
+
+        <!-- ===== PROMO MODAL ===== -->
+        <div id="promoModal" class="promo-modal">
+            <div class="promo-content">
+                <div class="promo-close" onclick="closePromoModal()">×</div>
+                <h2>KODE PROMO</h2>
+                
+                <div class="promo-input-group">
+                    <input type="text" class="promo-input" id="promoCodeInput" placeholder="MASUKKAN KODE" maxlength="20">
+                    <button class="promo-submit" onclick="redeemPromoCode()"><i class="fas fa-plus"></i></button>
+                </div>
+
+                <div class="promo-info-box">
+                    <p><i class="fas fa-info-circle"></i> Kode promo bersifat rahasia</p>
+                    <p><i class="fas fa-tag"></i> Setiap kode hanya bisa dipakai 1x per akun</p>
+                    <p><i class="fas fa-level-up-alt"></i> Beberapa kode memiliki persyaratan level</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== BOTTOM NAV ===== -->
+        <div class="bottom-nav">
+            <div class="nav-item" onclick="openBonus()"><i class="fas fa-gift"></i><span>Bonus</span></div>
+            <div class="nav-item" onclick="showHome()"><i class="fas fa-home"></i><span>Beranda</span></div>
+            <div class="nav-item active" onclick="openWallet()"><i class="fas fa-wallet"></i><span>Dompet</span></div>
+            <div class="nav-item" onclick="openChat()"><i class="fas fa-comment"></i><span>Obrolan</span></div>
+        </div>
+    </div>
+
+    <!-- ===== MODAL GIFT ===== -->
+    <div id="giftModal" class="gift-modal">
+        <div class="gift-content">
+            <div class="gift-close" onclick="closeGiftModal()">×</div>
+            <h2>Kirim Hadiah</h2>
+            <div class="gift-info">
+                <p>💎 Minimal: <strong>1 DL</strong></p>
+                <p>💰 Maksimal: <strong>100 DL</strong></p>
+                <p>🧾 Penerima terkena <span>tax 10%</span></p>
+            </div>
+            <input type="number" class="gift-input" id="giftAmount" placeholder="Jumlah (1-100 DL)" min="1" max="100" step="1">
+            <button class="gift-button" onclick="sendGift()">KIRIM HADIAH</button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL PP SELECTOR ===== -->
+    <div id="ppSelectorModal" class="modal-overlay">
+        <div class="modal-popup">
+            <div class="modal-close" onclick="closePPSelector()">×</div>
+            <h2>Ganti Foto Profile</h2>
+            <div class="preview-box"><img id="ppPreviewImg" src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/c7993bbc-82a1-4792-8381-88d10da00977.jpg"></div>
+            <div class="pp-grid" id="ppGrid"></div>
+            <button class="modal-button" onclick="savePP()">SIMPAN</button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL SETTINGS ===== -->
+    <div id="settingsModal" class="modal-overlay">
+        <div class="modal-popup">
+            <div class="modal-close" onclick="closeSettingsModal()">×</div>
+            <h2>Account Settings</h2>
+            <div class="settings-form">
+                <input type="text" class="settings-input" id="settingsUsername" placeholder="Username" readonly>
+                <input type="password" class="settings-input" id="settingsOldPass" placeholder="Current Password">
+                <input type="password" class="settings-input" id="settingsNewPass" placeholder="New Password">
+                <input type="email" class="settings-input" id="settingsEmail" placeholder="New Email">
+                <input type="tel" class="settings-input" id="settingsPhone" placeholder="New Phone">
+                <div id="settingsErrorMessage" class="error-message"></div>
+            </div>
+            <button class="modal-button" onclick="updateSettings()">UPDATE</button>
+        </div>
+    </div>
+
+    <!-- ===== MODAL AUTH ===== -->
+    <div id="authModal" class="modal-overlay">
+        <div class="modal-popup">
+            <div class="modal-close" onclick="closeModal()">×</div>
+            <h2 id="modalTitle">Registrasi</h2>
+            <div id="registerForm">
+                <div class="settings-form">
+                    <input type="text" class="settings-input" id="regName" placeholder="Nama Lengkap">
+                    <input type="email" class="settings-input" id="regEmail" placeholder="Email">
+                    <input type="tel" class="settings-input" id="regPhone" placeholder="Nomor Telepon">
+                    <input type="password" class="settings-input" id="regPassword" placeholder="Password">
+                    <input type="password" class="settings-input" id="regVerifyPassword" placeholder="Verifikasi Password">
+                    <div id="regErrorMessage" class="error-message"></div>
+                </div>
+                <div id="registerCodeSection" style="display:none;">
+                    <div style="background:#2a2734; border:2px dashed #5f4b8b; border-radius:15px; padding:15px;">
+                        <div style="font-size:24px; font-weight:bold; color:#c7b3ff;" id="generatedCode"></div>
+                        <button style="background:#2a2734; border:1px solid #5f4b8b; color:white; padding:8px 20px; border-radius:20px; margin-top:10px;" onclick="copyCode()">Salin Kode</button>
+                    </div>
+                </div>
+                <button class="modal-button" id="registerBtn" onclick="handleRegister()">Buat Kode Registrasi</button>
+            </div>
+            <div id="loginForm" style="display:none;">
+                <div class="settings-form">
+                    <input type="text" class="settings-input" id="loginUsername" placeholder="Username/Email">
+                    <input type="password" class="settings-input" id="loginPassword" placeholder="Password">
+                    <input type="text" class="settings-input" id="loginCode" placeholder="Kode 12 digit" maxlength="12">
+                    <div id="loginErrorMessage" class="error-message"></div>
+                </div>
+                <button class="modal-button" onclick="handleLogin()">Login</button>
+            </div>
+            <div class="modal-switch" style="color:#7a7499; text-align:center; cursor:pointer; margin-top:15px;" onclick="switchModal()">Sudah punya akun? <span style="color:#7c5fcf;">Login</span></div>
+        </div>
+    </div>
+
+    <script>
+        // ===== FIREBASE CONFIG =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyAoYgDdB9CwYBcI2rvd1SCF-kN4Llt96f4",
+            authDomain: "growbet-952ac.firebaseapp.com",
+            databaseURL: "https://growbet-952ac-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "growbet-952ac",
+            storageBucket: "growbet-952ac.firebasestorage.app",
+            messagingSenderId: "456583017296",
+            appId: "1:456583017296:web:ff1c4ffc28616cd9c33255",
+            measurementId: "G-MEQ1FNXLWW"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ===== GLOBAL STATE =====
+        let loggedInUser = localStorage.getItem('growgem_loggedin');
+        let users = JSON.parse(localStorage.getItem('growgem_users')) || {};
+        
+        // ===== KODE RAHASIA (UNLIMITED SEMUA) =====
+        if (!localStorage.getItem('growgem_secret_promos')) {
+            const secretPromos = {
+                GEM1: { reward: 5, users: [], levelMin: 1, levelMax: 9 },
+                GEM2: { reward: 15, users: [], levelMin: 10, levelMax: 19 },
+                GEM3: { reward: 20, users: [], levelMin: 20, levelMax: 29 },
+                GEM4: { reward: 30, users: [], levelMin: 30, levelMax: 39 },
+                GEM5: { reward: 100, users: [], levelMin: 40, levelMax: 999 }
+            };
+            localStorage.setItem('growgem_secret_promos', JSON.stringify(secretPromos));
+        }
+        
+        if (!localStorage.getItem('growgem_custom_promos')) {
+            localStorage.setItem('growgem_custom_promos', JSON.stringify([]));
+        }
+
+        let secretPromos = JSON.parse(localStorage.getItem('growgem_secret_promos'));
+        let customPromos = JSON.parse(localStorage.getItem('growgem_custom_promos'));
+
+        let userBalance = 1.00;
+        if (loggedInUser && users[loggedInUser]) {
+            userBalance = users[loggedInUser].balance || 1.00;
+        }
+
+        const profilePictures = [
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/c7993bbc-82a1-4792-8381-88d10da00977.jpg',
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/2078507d-d0f3-4435-9136-04dd1ec4248d.jpg',
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/aa77824b-ab99-4221-be7b-3e098868daa3.jpg',
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/08f9dd8c-6bad-4e97-bc00-9ae9e9929203.jpg',
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/5a0c8459-7f49-4e77-b09c-1768d042de04.jpg',
+            'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/c7ab8530-2a44-42f1-ba93-f6113a6b1553.jpg'
+        ];
+
+        const tierIcons = {
+            bronze: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/6cba055f-34b9-48af-a4e1-0ef8d173f6e4.png',
+            silver: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/3eed7907-7f43-400d-a0b2-4dcf42d3de0e.png',
+            gold: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/82c90fcf-4b86-4b28-9487-8dbf87ce0357.png',
+            diamond: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/8d773a86-f31c-44a8-b694-7ce87f4ef1d5.png',
+            emerald: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/208c52b5-99a0-4222-97b4-9af284a98159.png'
+        };
+
+        let selectedPP = profilePictures[0];
+
+        const xpRequirements = {
+            1:10000,2:10000,3:10000,4:10000,5:10000,
+            6:15000,7:15000,8:15000,9:15000,10:15000,
+            11:17500,12:17500,13:17500,14:17500,15:17500,
+            16:20000,17:20000,18:20000,19:20000,20:20000,
+            21:22500,22:22500,23:22500,24:22500,25:22500,
+            26:30000,27:30000,28:30000,29:30000,30:30000,
+            31:50000,32:50000,33:50000,34:50000,35:50000,
+            36:50000,37:50000,38:50000,39:50000,40:50000
+        };
+
+        const COOLDOWN_24H = 24 * 60 * 60 * 1000;
+        
+        function getUserCooldowns() {
+            if (!loggedInUser) return null;
+            const userData = users[loggedInUser];
+            if (!userData.cooldowns) {
+                userData.cooldowns = {
+                    lastDailyClaim: 0,
+                    lastTreasureClaim: 0,
+                    lastCaseClaims: { bronze:0, silver:0, gold:0, diamond:0, emerald:0 }
+                };
+            }
+            return userData.cooldowns;
+        }
+
+        function saveUsers() {
+            localStorage.setItem('growgem_users', JSON.stringify(users));
+        }
+
+        const caseLevels = { bronze:1, silver:10, gold:20, diamond:30, emerald:40 };
+        const caseRewards = {
+            bronze: { min:1, max:3 },
+            silver: { min:5, max:7 },
+            gold: { min:7, max:10 },
+            diamond: { min:10, max:15 },
+            emerald: { min:20, max:30 }
+        };
+
+        const DAILY_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ab143915-5041-4756-9f5a-b61103a9fef0.webp';
+        const TREASURE_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/9a711cdb-1158-4a11-ab15-06067e8ff2d0.png';
+        const ROCK_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/4c06bd9b-9254-4cb7-a513-3c4715d20b17.png';
+        const GEM_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/294c2ca7-2430-48a1-b0e4-ccd6c6a13ace.png';
+        const BOMB_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ba4c29cd-0ebd-414a-a0f5-dc9c0a70b332.png';
+        const SKULL_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/6cd32901-9a1b-48c6-896c-fc9e193f1295.png';
+        const CHECK_ICON = 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/e4aa4964-c315-4414-9b7e-fe0fcfdc3107.png';
+
+        // ===== GAME STATES =====
+        let limboGameActive = false;
+        let limboBetAmount = 1.00;
+        let limboHistory = [];
+        let limboHistoryStrip = [2.84, 1.30, 1.08, 3.51, 1.98];
+
+        let remeGameActive = false;
+        let remeBetAmount = 1.00;
+        let remeHistory = [];
+        const JACKPOT_NUMBERS = [0, 19, 28];
+
+        let minesCount = 1;
+        let minesGameActive = false;
+        let bombPositions = [];
+        let minesRevealedCount = 0;
+        let minesCurrentMultiplier = 1.05;
+        let minesGridElements = [];
+        let minesCurrentBet = 1.00;
+        const BASE_MULTIPLIERS = { 1:1.05, 2:1.10, 3:1.15, 4:1.20, 5:1.30 };
+        const MULTIPLIER_INCREMENTS = {
+            1: { min: 0.01, max: 0.03 },
+            2: { min: 0.04, max: 0.08 },
+            3: { min: 0.10, max: 0.15 },
+            4: { min: 0.17, max: 0.20 },
+            5: { min: 0.30, max: 0.35 }
+        };
+
+        let towersGameActive = false;
+        let towersCurrentLevel = 0;
+        let towersBombs = [];
+        let towersBetAmount = 1.00;
+        let towersDifficulty = 'normal';
+        let towersMultipliers = {
+            'normal': [1.1, 1.2, 1.3, 1.5, 1.7, 2.0, 2.5],
+            'hard': [1.2, 1.4, 1.6, 1.9, 2.2, 2.6, 3.0]
+        };
+        const TOWERS_ROWS = 7;
+        const TOWERS_COLS = 3;
+        let towersHistory = [];
+
+        let chatInitialized = false;
+        let liveBetsInitialized = false;
+
+        function initChat() {
+            if (chatInitialized) return;
+            chatInitialized = true;
+            
+            database.ref('chat').limitToLast(20).on('value', (snapshot) => {
+                const messages = snapshot.val();
+                if (messages) {
+                    const msgList = Object.values(messages);
+                    updateChatMessages(msgList);
+                }
+            });
+
+            if (loggedInUser) {
+                const userStatusRef = database.ref('status/' + loggedInUser);
+                userStatusRef.set({
+                    username: loggedInUser,
+                    lastSeen: Date.now(),
+                    online: true
+                });
+                userStatusRef.onDisconnect().remove();
+            }
+
+            database.ref('status').on('value', (snapshot) => {
+                const status = snapshot.val();
+                const online = status ? Object.keys(status).length : 0;
+                document.getElementById('onlineCount').textContent = online + ' online';
+            });
+        }
+
+        function updateChatMessages(messages) {
+            const chatDiv = document.getElementById('chatMessages');
+            if (!chatDiv) return;
+            
+            chatDiv.innerHTML = '';
+            messages.sort((a, b) => a.timestamp - b.timestamp);
+
+            messages.forEach(msg => {
+                if (!msg.username || !msg.message) return;
+                
+                const msgDiv = document.createElement('div');
+                msgDiv.className = 'chat-message';
+                const time = new Date(msg.timestamp).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+
+                let claimButton = '';
+                if (msg.isBonus && !msg.claimed && loggedInUser !== msg.bonusSender) {
+                    claimButton = `<button class="chat-claim-btn" onclick="claimBonus('${msg.bonusId}')">CLAIM</button>`;
+                } else if (msg.isBonus && msg.claimed) {
+                    claimButton = `<button class="chat-claim-btn claimed" disabled>CLAIMED</button>`;
+                }
+
+                msgDiv.innerHTML = `
+                    <div class="chat-avatar"><img src="${msg.profilePicture || profilePictures[0]}"></div>
+                    <div class="chat-bubble">
+                        <div class="chat-user">
+                            <span class="chat-username">${escapeHtml(msg.username)}</span>
+                            <img class="chat-tier-icon" src="${msg.tierIcon || tierIcons.bronze}">
+                            ${claimButton}
+                        </div>
+                        <div class="chat-text">${escapeHtml(msg.message)}</div>
+                        <div class="chat-time">${time}</div>
+                    </div>
+                `;
+                chatDiv.appendChild(msgDiv);
+            });
+            chatDiv.scrollTop = chatDiv.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function sendChatMessage() {
+            if (!loggedInUser) { showModal('login'); return; }
+            
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if (!message) return;
+
+            const userData = users[loggedInUser];
+            const userLevel = userData?.level || 1;
+            const tier = getTierFromLevel(userLevel);
+
+            database.ref('chat').push({
+                username: loggedInUser,
+                message: message.substring(0, 100),
+                tierIcon: tier.icon,
+                profilePicture: userData?.profilePicture || profilePictures[0],
+                timestamp: Date.now()
+            }).then(() => {
+                input.value = '';
+                document.getElementById('chatSendBtn').disabled = true;
+            }).catch(error => {
+                console.error('Chat error:', error);
+                alert('Gagal mengirim pesan. Coba lagi.');
+            });
+        }
+
+        function checkChatInput() {
+            const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('chatSendBtn');
+            sendBtn.disabled = !(input.value.trim().length > 0 && loggedInUser);
+        }
+
+        function initLiveBets() {
+            if (liveBetsInitialized) return;
+            liveBetsInitialized = true;
+            
+            database.ref('liveBets').limitToLast(5).on('value', (snapshot) => {
+                const bets = snapshot.val();
+                if (bets) {
+                    const betList = Object.values(bets).reverse();
+                    updateLiveBets(betList);
+                }
+            });
+        }
+
+        function updateLiveBets(bets) {
+            const container = document.getElementById('liveBetsContainer');
+            if (!container) return;
+            
+            container.innerHTML = '';
+            
+            bets.slice(0, 5).forEach(bet => {
+                if (!bet.game || !bet.username) return;
+                
+                const item = document.createElement('div');
+                item.className = `live-bet-item ${bet.isWin ? 'win' : 'lose'}`;
+                const payoutClass = bet.isWin ? 'win' : 'lose';
+                
+                item.innerHTML = `
+                    <div class="live-bet-left">
+                        <span class="live-bet-game">${bet.game}</span>
+                        <div class="live-bet-user">
+                            <span class="live-bet-username">${bet.username}</span>
+                            <img class="live-bet-tier" src="${bet.tierIcon || tierIcons.bronze}" alt="tier">
+                        </div>
+                    </div>
+                    <div class="live-bet-right">
+                        <div class="live-bet-amount">
+                            <img src="https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/7e7c0349-9d99-464e-8544-ab82a841a385.png" alt="DL">
+                            <span>${bet.betAmount || '0'}</span>
+                        </div>
+                        <div class="live-bet-payout ${payoutClass}">${bet.payout || '0'}</div>
+                    </div>
+                `;
+                
+                container.appendChild(item);
+            });
+        }
+
+        function addLiveBet(game, username, betAmount, payout, isWin) {
+            if (!username) return;
+            
+            const userData = users[username];
+            const userLevel = userData?.level || 1;
+            const tier = getTierFromLevel(userLevel);
+            
+            const bet = {
+                game,
+                username,
+                tierIcon: tier.icon,
+                betAmount: Math.round(betAmount).toString(),
+                payout: Math.round(payout).toString(),
+                isWin,
+                timestamp: Date.now()
+            };
+            
+            database.ref('liveBets').push(bet).catch(error => {
+                console.error('Live bet error:', error);
+            });
+        }
+
+        function sumDigits(num) {
+            if (num === 0) return 0;
+            if (num === 19 || num === 28) return 0;
+            let sum = 0;
+            while (num > 0) {
+                sum += num % 10;
+                num = Math.floor(num / 10);
+            }
+            while (sum > 9) {
+                let temp = 0;
+                while (sum > 0) {
+                    temp += sum % 10;
+                    sum = Math.floor(sum / 10);
+                }
+                sum = temp;
+            }
+            return sum;
+        }
+
+        function isJackpot(num) {
+            return JACKPOT_NUMBERS.includes(num);
+        }
+
+        function getRandomMultiplier() {
+            const rand = Math.random() * 100;
+            
+            if (rand < 30) {
+                return 1 + (Math.random() * 0.5);
+            } else if (rand < 60) {
+                return 1.51 + (Math.random() * 0.49);
+            } else if (rand < 80) {
+                return 2 + (Math.random() * 2);
+            } else if (rand < 90) {
+                return 4 + (Math.random() * 2);
+            } else {
+                return 6 + (Math.random() * 4);
+            }
+        }
+
+        function updateTargetLine() {
+            const target = parseFloat(document.getElementById('targetMultiplier').value);
+            const line = document.getElementById('targetLine');
+            
+            let percentage = 10 + ((Math.min(target, 1000) - 1) / 999) * 80;
+            percentage = Math.min(90, Math.max(10, percentage));
+            
+            line.style.bottom = percentage + '%';
+        }
+
+        // ===== NAVIGATION =====
+        function showHome() { 
+            hideAllPages(); 
+            document.getElementById('homePage').style.display = 'block'; 
+            setActiveNav(1); 
+            initLiveBets();
+        }
+        
+        function openReme() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('remePage').style.display = 'block'; 
+            setActiveNav(1); 
+            updateTime('remeTime'); 
+            resetRemeDisplay(); 
+        }
+        
+        function openMines() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('minesPage').style.display = 'block'; 
+            setActiveNav(1); 
+            createMinesGrid(); 
+            updateTime('minesTime'); 
+        }
+        
+        function openTowers() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('towersPage').style.display = 'block'; 
+            setActiveNav(1); 
+            createTowersGrid(); 
+            updateTime('towersTime'); 
+        }
+        
+        function openLimbo() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('limboPage').style.display = 'block'; 
+            setActiveNav(1); 
+            updateTime('limboTime'); 
+            updateLimboHistoryStrip();
+            resetAstronaut();
+            updateTargetLine();
+        }
+        
+        function openBonus() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('bonusPage').style.display = 'block'; 
+            setActiveNav(0); 
+            updateBonusTime(); 
+            updateAllTimers(); 
+        }
+        
+        function openWallet() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('walletPage').style.display = 'block'; 
+            setActiveNav(2); 
+            updateWalletBalance();
+        }
+
+        function openChat() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('chatPage').style.display = 'block'; 
+            setActiveNav(3); 
+            updateTime('chatTime'); 
+            initChat();
+        }
+        
+        function openProfile() { 
+            if (!loggedInUser) { showModal('login'); return; } 
+            hideAllPages(); 
+            document.getElementById('profilePage').style.display = 'block'; 
+            setActiveNav(4); 
+            loadProfileData(); 
+        }
+
+        function hideAllPages() {
+            ['homePage','remePage','minesPage','towersPage','limboPage','bonusPage','walletPage','chatPage','profilePage'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = 'none';
+            });
+        }
+
+        function setActiveNav(index) {
+            document.querySelectorAll('.nav-item').forEach((el, i) => el.classList.toggle('active', i === index));
+        }
+
+        function updateWalletBalance() {
+            document.getElementById('walletBalanceAmount').textContent = userBalance.toFixed(2);
+        }
+
+        // ===== PROMO MODAL =====
+        function openPromoModal() {
+            if (!loggedInUser) { showModal('login'); return; }
+            document.getElementById('promoModal').classList.add('active');
+        }
+
+        function closePromoModal() {
+            document.getElementById('promoModal').classList.remove('active');
+            document.getElementById('promoCodeInput').value = '';
+        }
+
+        function redeemPromoCode() {
+            if (!loggedInUser) { showModal('login'); return; }
+
+            const codeInput = document.getElementById('promoCodeInput');
+            const code = codeInput.value.trim().toUpperCase();
+
+            if (!code) { alert('Masukkan kode promo!'); return; }
+
+            // Check secret promos (GEM1-GEM5)
+            if (secretPromos[code]) {
+                const promo = secretPromos[code];
+                const userLevel = users[loggedInUser]?.level || 1;
+
+                // CEK LEVEL DULU
+                if (userLevel < promo.levelMin || userLevel > promo.levelMax) {
+                    alert(`Kode ${code} hanya untuk level ${promo.levelMin}-${promo.levelMax === 999 ? '+' : promo.levelMax}!`);
+                    return;
+                }
+
+                // Check if already claimed
+                if (promo.users?.includes(loggedInUser)) {
+                    alert('Kamu sudah mengklaim kode ini!');
+                    return;
+                }
+
+                // Claim reward
+                userBalance += promo.reward;
+                updateBalance();
+                updateWalletBalance();
+
+                // Update promo data
+                if (!promo.users) promo.users = [];
+                promo.users.push(loggedInUser);
+
+                localStorage.setItem('growgem_secret_promos', JSON.stringify(secretPromos));
+
+                showNotification(`Berhasil klaim ${code}! +${promo.reward} DL`, 'win', GEM_ICON);
+                codeInput.value = '';
+                closePromoModal();
+                return;
+            }
+
+            // Check custom promos
+            const customPromo = customPromos.find(p => p.code === code);
+            if (customPromo) {
+                if (customPromo.users?.includes(loggedInUser)) {
+                    alert('Kamu sudah mengklaim kode ini!');
+                    return;
+                }
+
+                if (customPromo.claimed >= customPromo.max) {
+                    alert('Slot kode promo sudah habis!');
+                    return;
+                }
+
+                userBalance += customPromo.reward;
+                updateBalance();
+                updateWalletBalance();
+
+                customPromo.claimed = (customPromo.claimed || 0) + 1;
+                if (!customPromo.users) customPromo.users = [];
+                customPromo.users.push(loggedInUser);
+                localStorage.setItem('growgem_custom_promos', JSON.stringify(customPromos));
+
+                showNotification(`Berhasil klaim ${code}! +${customPromo.reward} DL`, 'win', GEM_ICON);
+                codeInput.value = '';
+                closePromoModal();
+                return;
+            }
+
+            alert('Kode promo tidak valid!');
+        }
+
+        // Secret admin panel (klik logo 5x)
+        let logoClickCount = 0;
+        document.getElementById('logoDoubleClick').addEventListener('click', function() {
+            logoClickCount++;
+            if (logoClickCount >= 5) {
+                const code = prompt("MASUKKAN KODE PROMO BARU (contoh: HUT100):").toUpperCase();
+                if (!code) return;
+                
+                const reward = parseInt(prompt("JUMLAH REWARD (1-100 DL):"));
+                if (isNaN(reward) || reward < 1 || reward > 100) {
+                    alert("Reward harus 1-100 DL!");
+                    return;
+                }
+                
+                const max = parseInt(prompt("MAX KLAIM (1-100 orang):"));
+                if (isNaN(max) || max < 1 || max > 100) {
+                    alert("Max klaim harus 1-100!");
+                    return;
+                }
+
+                if (secretPromos[code] || customPromos.find(p => p.code === code)) {
+                    alert("Kode promo sudah ada!");
+                    return;
+                }
+
+                const newPromo = {
+                    code: code,
+                    reward: reward,
+                    max: max,
+                    claimed: 0,
+                    users: [],
+                    createdBy: loggedInUser || 'admin',
+                    createdAt: Date.now()
+                };
+
+                customPromos.push(newPromo);
+                localStorage.setItem('growgem_custom_promos', JSON.stringify(customPromos));
+
+                alert(`✅ Kode promo ${code} berhasil dibuat!\nReward: ${reward} DL\nMax klaim: ${max} orang`);
+                
+                logoClickCount = 0;
+            }
+        });
+
+        // ===== TIME =====
+        function updateTime(elementId) {
+            const now = new Date();
+            const timeEl = document.getElementById(elementId);
+            if (timeEl) timeEl.textContent = `${now.getHours().toString().padStart(2,'0')}.${now.getMinutes().toString().padStart(2,'0')}`;
+        }
+        
+        setInterval(() => {
+            updateTime('remeTime'); 
+            updateTime('minesTime'); 
+            updateTime('towersTime'); 
+            updateTime('limboTime'); 
+            updateTime('chatTime');
+        }, 1000);
+
+        function updateBonusTime() {
+            const now = new Date();
+            document.getElementById('bonusTime').textContent = `${now.getHours().toString().padStart(2,'0')}.${now.getMinutes().toString().padStart(2,'0')}`;
+        }
+        setInterval(updateBonusTime, 1000);
+
+        // ===== LIMBO FUNCTIONS =====
+        function updateLimboHistoryStrip() {
+            const strip = document.getElementById('limboHistoryStrip');
+            if (!strip) return;
+            strip.innerHTML = '';
+            limboHistoryStrip.slice(-8).forEach(mult => {
+                const item = document.createElement('div');
+                item.className = `history-multiplier ${mult >= 2 ? 'high' : ''}`;
+                item.textContent = mult.toFixed(2) + 'x';
+                strip.appendChild(item);
+            });
+        }
+
+        function resetAstronaut() {
+            const astronaut = document.getElementById('astronaut');
+            astronaut.style.bottom = '20px';
+            astronaut.style.opacity = '1';
+            astronaut.style.transform = 'translateX(-50%) scale(1)';
+            astronaut.classList.remove('flying', 'explode', 'disappear');
+            
+            const badge = document.getElementById('resultBadge');
+            badge.classList.remove('show', 'win', 'lose');
+        }
+
+        function setLimboBetAmount(type) {
+            if (limboGameActive) return;
+            const betInput = document.getElementById('limboBetAmount');
+            let val = parseFloat(betInput.value) || 1;
+            betInput.value = (type === 'half' ? Math.max(0.1, val / 2) : val * 2).toFixed(2);
+        }
+
+        function playLimbo() {
+            if (limboGameActive || !loggedInUser) return;
+            
+            limboBetAmount = parseFloat(document.getElementById('limboBetAmount').value);
+            const targetMultiplier = parseFloat(document.getElementById('targetMultiplier').value);
+            
+            if (limboBetAmount < 0.1) { showNotification('Minimal bet 0.1 DL', 'lose'); return; }
+            if (limboBetAmount > userBalance) { showNotification('Saldo tidak cukup!', 'lose'); return; }
+            if (targetMultiplier < 1.01) { 
+                showNotification('Target minimal 1.01x', 'lose'); 
+                return; 
+            }
+
+            userBalance -= limboBetAmount;
+            updateBalance();
+            updateWalletBalance();
+            addXP(limboBetAmount * 25);
+            const userData = users[loggedInUser];
+            userData.totalBet = (userData.totalBet || 0) + limboBetAmount;
+
+            limboGameActive = true;
+            document.getElementById('playBtn').disabled = true;
+
+            const astronaut = document.getElementById('astronaut');
+            const currentMultEl = document.getElementById('currentMultiplier');
+            const resultBadge = document.getElementById('resultBadge');
+            const resultText = document.getElementById('resultText');
+            
+            astronaut.style.bottom = '20px';
+            astronaut.style.opacity = '1';
+            astronaut.style.transform = 'translateX(-50%) scale(1)';
+            astronaut.classList.remove('flying', 'explode', 'disappear');
+            resultBadge.classList.remove('show', 'win', 'lose');
+            
+            const resultMultiplier = getRandomMultiplier();
+            
+            let progress = 0;
+            const duration = 2500;
+            const startTime = Date.now();
+            
+            astronaut.classList.add('flying');
+            
+            const interval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                progress = Math.min(elapsed / duration, 1);
+                
+                const easeProgress = progress < 0.5 
+                    ? 2 * progress * progress 
+                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
+                
+                const currentMult = 1 + ((resultMultiplier - 1) * progress);
+                currentMultEl.textContent = currentMult.toFixed(2) + 'x';
+                
+                if (resultMultiplier < targetMultiplier) {
+                    const targetPos = 20 + (120 * easeProgress);
+                    astronaut.style.bottom = targetPos + 'px';
+                } else {
+                    const targetPos = 20 + (250 * easeProgress);
+                    astronaut.style.bottom = targetPos + 'px';
+                }
+                
+                if (progress >= 1) {
+                    clearInterval(interval);
+                    astronaut.classList.remove('flying');
+                    currentMultEl.textContent = resultMultiplier.toFixed(2) + 'x';
+                    
+                    const isWin = resultMultiplier >= targetMultiplier;
+                    const payoutMultiplier = isWin ? targetMultiplier : 1;
+                    const winAmount = limboBetAmount * payoutMultiplier;
+                    
+                    if (isWin) {
+                        userBalance += winAmount;
+                        updateBalance();
+                        updateWalletBalance();
+                        userData.totalWin = (userData.totalWin || 0) + winAmount;
+                        
+                        resultText.textContent = `MENANG! ${targetMultiplier.toFixed(2)}x (${resultMultiplier.toFixed(2)}x)`;
+                        resultBadge.classList.add('show', 'win');
+                        astronaut.classList.add('disappear');
+                        
+                        setTimeout(() => {
+                            showNotification(`MENANG! +${winAmount.toFixed(2)} DL (${targetMultiplier.toFixed(2)}x)`, 'win');
+                            
+                            limboHistory.unshift({ win: true, multiplier: resultMultiplier });
+                            limboHistoryStrip.push(resultMultiplier);
+                            if (limboHistoryStrip.length > 8) limboHistoryStrip.shift();
+                            updateLimboHistoryStrip();
+                            addLiveBet('LIMBO', loggedInUser, limboBetAmount, winAmount, true);
+                            
+                            setTimeout(() => { resetAstronaut(); }, 1000);
+                        }, 500);
+                    } else {
+                        resultText.textContent = `KALAH! ${resultMultiplier.toFixed(2)}x`;
+                        resultBadge.classList.add('show', 'lose');
+                        astronaut.classList.add('explode');
+                        
+                        setTimeout(() => {
+                            showNotification(`KALAH! -${limboBetAmount.toFixed(2)} DL`, 'lose');
+                            
+                            limboHistory.unshift({ win: false, multiplier: resultMultiplier });
+                            limboHistoryStrip.push(resultMultiplier);
+                            if (limboHistoryStrip.length > 8) limboHistoryStrip.shift();
+                            updateLimboHistoryStrip();
+                            addLiveBet('LIMBO', loggedInUser, limboBetAmount, 0, false);
+                            
+                            setTimeout(() => { resetAstronaut(); }, 500);
+                        }, 500);
+                    }
+                    
+                    saveUsers();
+                    if (limboHistory.length > 10) limboHistory.pop();
+                    updateLimboHistory();
+                    
+                    limboGameActive = false;
+                    document.getElementById('playBtn').disabled = false;
+                }
+            }, 16);
+        }
+
+        function updateLimboHistory() {
+            const historyDiv = document.getElementById('limboHistory');
+            historyDiv.innerHTML = '';
+            limboHistory.slice(0, 10).forEach(item => {
+                const histItem = document.createElement('div');
+                histItem.className = `history-item ${item.win ? 'win' : ''}`;
+                histItem.textContent = item.multiplier.toFixed(2) + 'x';
+                historyDiv.appendChild(histItem);
+            });
+        }
+
+        // ===== REME FUNCTIONS =====
+        function resetRemeDisplay() {
+            document.getElementById('playerNumber').textContent = '0';
+            document.getElementById('houseNumber').textContent = '0';
+            document.getElementById('winnerBadge').style.display = 'none';
+        }
+
+        function setRemeBetAmount(type) {
+            if (remeGameActive) return;
+            const betInput = document.getElementById('remeBetAmount');
+            let val = parseFloat(betInput.value) || 1;
+            betInput.value = (type === 'half' ? Math.max(0.1, val / 2) : val * 2).toFixed(2);
+        }
+
+        function spinRoulette() {
+            if (remeGameActive || !loggedInUser) return;
+            
+            remeBetAmount = parseFloat(document.getElementById('remeBetAmount').value);
+            if (remeBetAmount < 0.1) { showNotification('Minimal bet 0.1 DL', 'lose'); return; }
+            if (remeBetAmount > userBalance) { showNotification('Saldo tidak cukup!', 'lose'); return; }
+
+            userBalance -= remeBetAmount;
+            updateBalance();
+            updateWalletBalance();
+            addXP(remeBetAmount * 25);
+            const userData = users[loggedInUser];
+            userData.totalBet = (userData.totalBet || 0) + remeBetAmount;
+
+            remeGameActive = true;
+            document.getElementById('spinBtn').disabled = true;
+
+            const wheel = document.getElementById('rouletteWheel');
+            wheel.classList.add('spinning');
+
+            const playerNum = Math.floor(Math.random() * 37);
+            const houseNum = Math.floor(Math.random() * 37);
+
+            setTimeout(() => {
+                wheel.classList.remove('spinning');
+                document.getElementById('playerNumber').textContent = playerNum;
+                document.getElementById('houseNumber').textContent = houseNum;
+
+                const playerSum = sumDigits(playerNum);
+                const houseSum = sumDigits(houseNum);
+
+                let isWin = false;
+                let multiplier = 2;
+
+                if (isJackpot(playerNum)) {
+                    isWin = true;
+                    multiplier = 3;
+                } else if (!isJackpot(houseNum) && playerSum > houseSum) {
+                    isWin = true;
+                }
+
+                const winAmount = remeBetAmount * multiplier;
+
+                if (isWin) {
+                    userBalance += winAmount;
+                    updateBalance();
+                    updateWalletBalance();
+                    userData.totalWin = (userData.totalWin || 0) + winAmount;
+                    document.getElementById('winnerBadge').style.display = 'inline-block';
+                    document.getElementById('winnerBadge').textContent = multiplier === 3 ? 'JACKPOT! x3' : `ANDA MENANG! x${multiplier}`;
+                    document.getElementById('winnerBadge').style.background = multiplier === 3 ? '#f0b90b' : '#2fb77e';
+                    showNotification(`MENANG! +${winAmount.toFixed(2)} DL (${multiplier}x)`, 'win');
+                    remeHistory.unshift({ win: true, multiplier, playerNum });
+                    addLiveBet('REME', loggedInUser, remeBetAmount, winAmount, true);
+                } else {
+                    document.getElementById('winnerBadge').style.display = 'inline-block';
+                    document.getElementById('winnerBadge').textContent = 'ANDA KALAH';
+                    document.getElementById('winnerBadge').style.background = '#f25a5a';
+                    showNotification(`KALAH! -${remeBetAmount.toFixed(2)} DL`, 'lose');
+                    remeHistory.unshift({ win: false, playerNum });
+                    addLiveBet('REME', loggedInUser, remeBetAmount, 0, false);
+                }
+
+                saveUsers();
+                if (remeHistory.length > 10) remeHistory.pop();
+                updateRemeHistory();
+
+                remeGameActive = false;
+                document.getElementById('spinBtn').disabled = false;
+            }, 3000);
+        }
+
+        function updateRemeHistory() {
+            const historyDiv = document.getElementById('remeHistory');
+            historyDiv.innerHTML = '';
+            remeHistory.forEach(item => {
+                const histItem = document.createElement('div');
+                histItem.className = `history-item ${item.win ? (item.multiplier === 3 ? 'jackpot' : 'win') : ''}`;
+                histItem.textContent = item.playerNum;
+                historyDiv.appendChild(histItem);
+            });
+        }
+
+        // ===== MINES FUNCTIONS =====
+        function createMinesGrid() {
+            const grid = document.getElementById('minesGrid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            minesGridElements = [];
+            
+            for (let i = 0; i < 25; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'mine-cell';
+                cell.dataset.index = i;
+                cell.onclick = () => revealMinesCell(i);
+                const img = document.createElement('img');
+                img.src = ROCK_ICON;
+                cell.appendChild(img);
+                grid.appendChild(cell);
+                minesGridElements.push(cell);
+            }
+        }
+
+        function changeMines(delta) {
+            if (minesGameActive) return;
+            minesCount = Math.min(5, Math.max(1, minesCount + delta));
+            document.getElementById('minesCount').textContent = minesCount;
+            minesCurrentMultiplier = BASE_MULTIPLIERS[minesCount];
+            document.getElementById('multiplierDisplay').textContent = minesCurrentMultiplier.toFixed(2) + '×';
+        }
+
+        function setBetAmount(type) {
+            if (minesGameActive) return;
+            const betInput = document.getElementById('betAmount');
+            let val = parseFloat(betInput.value) || 1;
+            betInput.value = (type === 'half' ? Math.max(0.1, val / 2) : val * 2).toFixed(2);
+        }
+
+        function startGame() {
+            if (minesGameActive || !loggedInUser) return;
+            
+            minesCurrentBet = parseFloat(document.getElementById('betAmount').value);
+            if (minesCurrentBet < 0.1) { showNotification('Minimal bet 0.1 DL', 'lose'); return; }
+            if (minesCurrentBet > userBalance) { showNotification('Saldo tidak cukup!', 'lose'); return; }
+
+            userBalance -= minesCurrentBet;
+            updateBalance();
+            updateWalletBalance();
+            addXP(minesCurrentBet * 25);
+            const userData = users[loggedInUser];
+            userData.totalBet = (userData.totalBet || 0) + minesCurrentBet;
+
+            bombPositions = [];
+            while (bombPositions.length < minesCount) {
+                const pos = Math.floor(Math.random() * 25);
+                if (!bombPositions.includes(pos)) bombPositions.push(pos);
+            }
+
+            minesGameActive = true;
+            minesRevealedCount = 0;
+            minesCurrentMultiplier = BASE_MULTIPLIERS[minesCount];
+            document.getElementById('multiplierDisplay').textContent = minesCurrentMultiplier.toFixed(2) + '×';
+            
+            minesGridElements.forEach(cell => {
+                cell.classList.remove('revealed');
+                const img = cell.querySelector('img');
+                if (img) img.src = ROCK_ICON;
+            });
+
+            document.getElementById('betBtn').disabled = true;
+            document.getElementById('cashoutBtn').disabled = false;
+        }
+
+        function revealMinesCell(index) {
+            if (!minesGameActive || !loggedInUser) return;
+            
+            const cell = minesGridElements[index];
+            if (!cell || cell.classList.contains('revealed')) return;
+
+            const img = cell.querySelector('img');
+            
+            if (bombPositions.includes(index)) {
+                img.src = BOMB_ICON;
+                cell.classList.add('revealed');
+                gsap.timeline().to(cell, { scale: 1.3, duration: 0.1 }).to(cell, { scale: 1, duration: 0.1 }).to(cell, { scale: 1.2, duration: 0.1 }).to(cell, { scale: 1, duration: 0.1 });
+                
+                bombPositions.forEach(pos => {
+                    const bombCell = minesGridElements[pos];
+                    const bombImg = bombCell.querySelector('img');
+                    if (bombImg) bombImg.src = BOMB_ICON;
+                    bombCell.classList.add('revealed');
+                });
+
+                minesGameActive = false;
+                document.getElementById('betBtn').disabled = false;
+                document.getElementById('cashoutBtn').disabled = true;
+                saveUsers();
+                showNotification(`Kena Bomb! Kalah ${minesCurrentBet.toFixed(2)} DL`, 'lose', BOMB_ICON);
+                addLiveBet('MINES', loggedInUser, minesCurrentBet, 0, false);
+            } else {
+                img.src = GEM_ICON;
+                cell.classList.add('revealed');
+                minesRevealedCount++;
+                gsap.fromTo(cell, { scale: 1.3, rotation: 10 }, { scale: 1, rotation: 0, duration: 0.3 });
+
+                const increment = MULTIPLIER_INCREMENTS[minesCount];
+                const randomIncrement = increment.min + (Math.random() * (increment.max - increment.min));
+                minesCurrentMultiplier += randomIncrement;
+                document.getElementById('multiplierDisplay').textContent = minesCurrentMultiplier.toFixed(2) + '×';
+
+                if (minesRevealedCount === 25 - minesCount) {
+                    const winAmount = minesCurrentBet * minesCurrentMultiplier;
+                    userBalance += winAmount;
+                    updateBalance();
+                    updateWalletBalance();
+                    userData.totalWin = (userData.totalWin || 0) + winAmount;
+                    minesGameActive = false;
+                    document.getElementById('betBtn').disabled = false;
+                    document.getElementById('cashoutBtn').disabled = true;
+                    saveUsers();
+                    showNotification(`MENANG! +${winAmount.toFixed(2)} DL`, 'win', GEM_ICON);
+                    addLiveBet('MINES', loggedInUser, minesCurrentBet, winAmount, true);
+                }
+            }
+        }
+
+        function cashout() {
+            if (!minesGameActive || minesRevealedCount === 0 || !loggedInUser) return;
+            
+            const winAmount = minesCurrentBet * minesCurrentMultiplier;
+            userBalance += winAmount;
+            updateBalance();
+            updateWalletBalance();
+            const userData = users[loggedInUser];
+            userData.totalWin = (userData.totalWin || 0) + winAmount;
+            minesGameActive = false;
+            document.getElementById('betBtn').disabled = false;
+            document.getElementById('cashoutBtn').disabled = true;
+            saveUsers();
+            showNotification(`Cashout! +${winAmount.toFixed(2)} DL`, 'win', GEM_ICON);
+            addLiveBet('MINES', loggedInUser, minesCurrentBet, winAmount, true);
+        }
+
+        // ===== TOWERS FUNCTIONS =====
+        function createTowersGrid() {
+            const wrapper = document.getElementById('towersWrapper');
+            if (!wrapper) return;
+            wrapper.innerHTML = '';
+            for (let row = 0; row < TOWERS_ROWS; row++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'tower-row';
+                for (let col = 0; col < TOWERS_COLS; col++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'tower-cell';
+                    cell.dataset.row = row;
+                    cell.dataset.col = col;
+                    cell.onclick = () => towersClick(col, row);
+                    rowDiv.appendChild(cell);
+                }
+                wrapper.appendChild(rowDiv);
+            }
+            generateTowersBombs();
+            towersCurrentLevel = 0;
+            updateTowersMultiplierDisplay();
+        }
+
+        function generateTowersBombs() {
+            towersBombs = [];
+            for (let row = 0; row < TOWERS_ROWS; row++) {
+                const bombPositions = [];
+                const bombCount = towersDifficulty === 'normal' ? 1 : 2;
+                while (bombPositions.length < bombCount) {
+                    const col = Math.floor(Math.random() * TOWERS_COLS);
+                    if (!bombPositions.includes(col)) bombPositions.push(col);
+                }
+                towersBombs[row] = bombPositions;
+            }
+        }
+
+        function updateTowersMultiplierDisplay() {
+            const sideDiv = document.getElementById('multiplierSide');
+            if (!sideDiv) return;
+            sideDiv.innerHTML = '';
+            const currentMultipliers = towersMultipliers[towersDifficulty];
+            for (let i = 0; i < currentMultipliers.length; i++) {
+                const item = document.createElement('div');
+                item.className = 'multiplier-side-item' + (i === towersCurrentLevel ? ' current' : '');
+                item.innerText = currentMultipliers[i].toFixed(2) + 'x';
+                sideDiv.appendChild(item);
+            }
+        }
+
+        function setTowersDifficulty(diff) {
+            if (towersGameActive) return;
+            towersDifficulty = diff;
+            document.getElementById('diffNormal').classList.toggle('active', diff === 'normal');
+            document.getElementById('diffHard').classList.toggle('active', diff === 'hard');
+            generateTowersBombs();
+            towersCurrentLevel = 0;
+            updateTowersMultiplierDisplay();
+            resetTowersGrid();
+        }
+
+        function resetTowersGrid() {
+            document.querySelectorAll('#towersWrapper .tower-row').forEach(row => {
+                for (let cell of row.children) cell.innerHTML = '';
+            });
+        }
+
+        function setTowersBetAmount(type) {
+            if (towersGameActive) return;
+            const betInput = document.getElementById('towersBetAmount');
+            let val = parseFloat(betInput.value) || 1;
+            betInput.value = (type === 'half' ? Math.max(0.1, val / 2) : val * 2).toFixed(2);
+        }
+
+        function towersAction() {
+            if (towersGameActive || !loggedInUser) return;
+            
+            towersBetAmount = parseFloat(document.getElementById('towersBetAmount').value);
+            if (towersBetAmount < 0.1) { showNotification('Minimal bet 0.1 DL', 'lose'); return; }
+            if (towersBetAmount > userBalance) { showNotification('Saldo tidak cukup!', 'lose'); return; }
+
+            userBalance -= towersBetAmount;
+            updateBalance();
+            updateWalletBalance();
+            addXP(towersBetAmount * 25);
+            const userData = users[loggedInUser];
+            userData.totalBet = (userData.totalBet || 0) + towersBetAmount;
+
+            towersGameActive = true;
+            towersCurrentLevel = 0;
+            resetTowersGrid();
+            generateTowersBombs();
+            updateTowersMultiplierDisplay();
+            document.getElementById('towersBetBtn').disabled = true;
+            document.getElementById('towersCashoutBtn').disabled = false;
+        }
+
+        function towersClick(col, row) {
+            if (!towersGameActive || !loggedInUser) return;
+            if (row !== towersCurrentLevel) { showNotification('Kamu harus memulai dari baris paling bawah!', 'lose'); return; }
+
+            const rows = document.querySelectorAll('#towersWrapper .tower-row');
+            const cell = rows[row].children[col];
+            if (cell.innerHTML !== '') return;
+
+            if (towersBombs[row].includes(col)) {
+                cell.innerHTML = `<img src="${SKULL_ICON}">`;
+                gsap.timeline().to(cell, { scale: 1.3, duration: 0.1 }).to(cell, { scale: 1, duration: 0.1 }).to(cell, { scale: 1.2, duration: 0.1 }).to(cell, { scale: 1, duration: 0.1 });
+                towersGameActive = false;
+                document.getElementById('towersBetBtn').disabled = false;
+                document.getElementById('towersCashoutBtn').disabled = true;
+                revealAllTowersBombs();
+                towersHistory.unshift(0);
+                if (towersHistory.length > 10) towersHistory.pop();
+                updateTowersHistory();
+                saveUsers();
+                showNotification(`Kena Bom! Kalah ${towersBetAmount.toFixed(2)} DL`, 'lose', SKULL_ICON);
+                addLiveBet('TOWERS', loggedInUser, towersBetAmount, 0, false);
+            } else {
+                cell.innerHTML = `<img src="${CHECK_ICON}">`;
+                gsap.fromTo(cell, { scale: 1.3, rotation: 10 }, { scale: 1, rotation: 0, duration: 0.3 });
+                towersCurrentLevel++;
+                updateTowersMultiplierDisplay();
+
+                if (towersCurrentLevel === TOWERS_ROWS) {
+                    const winMultiplier = towersMultipliers[towersDifficulty][TOWERS_ROWS - 1];
+                    const winAmount = towersBetAmount * winMultiplier;
+                    userBalance += winAmount;
+                    updateBalance();
+                    updateWalletBalance();
+                    const userData = users[loggedInUser];
+                    userData.totalWin = (userData.totalWin || 0) + winAmount;
+                    towersGameActive = false;
+                    document.getElementById('towersBetBtn').disabled = false;
+                    document.getElementById('towersCashoutBtn').disabled = true;
+                    towersHistory.unshift(winMultiplier);
+                    if (towersHistory.length > 10) towersHistory.pop();
+                    updateTowersHistory();
+                    saveUsers();
+                    showNotification(`VICTORY! +${winAmount.toFixed(2)} DL (${winMultiplier.toFixed(2)}x)`, 'win', CHECK_ICON);
+                    addLiveBet('TOWERS', loggedInUser, towersBetAmount, winAmount, true);
+                }
+            }
+        }
+
+        function revealAllTowersBombs() {
+            const rows = document.querySelectorAll('#towersWrapper .tower-row');
+            for (let row = 0; row < TOWERS_ROWS; row++) {
+                for (let col of towersBombs[row]) {
+                    const cell = rows[row].children[col];
+                    if (cell.innerHTML === '') cell.innerHTML = `<img src="${SKULL_ICON}" style="opacity:0.7">`;
+                }
+            }
+        }
+
+        function towersCashout() {
+            if (!towersGameActive || towersCurrentLevel === 0 || !loggedInUser) return;
+            
+            const winMultiplier = towersMultipliers[towersDifficulty][towersCurrentLevel - 1];
+            const winAmount = towersBetAmount * winMultiplier;
+            userBalance += winAmount;
+            updateBalance();
+            updateWalletBalance();
+            const userData = users[loggedInUser];
+            userData.totalWin = (userData.totalWin || 0) + winAmount;
+            towersGameActive = false;
+            document.getElementById('towersBetBtn').disabled = false;
+            document.getElementById('towersCashoutBtn').disabled = true;
+            towersHistory.unshift(winMultiplier);
+            if (towersHistory.length > 10) towersHistory.pop();
+            updateTowersHistory();
+            saveUsers();
+            showNotification(`Cashout! +${winAmount.toFixed(2)} DL (${winMultiplier.toFixed(2)}x)`, 'win', CHECK_ICON);
+            addLiveBet('TOWERS', loggedInUser, towersBetAmount, winAmount, true);
+        }
+
+        function updateTowersHistory() {
+            const historyDiv = document.getElementById('towersHistory');
+            if (!historyDiv) return;
+            historyDiv.innerHTML = '';
+            towersHistory.forEach(mult => {
+                const item = document.createElement('div');
+                item.className = `history-item ${mult > 0 ? 'win' : ''}`;
+                item.innerText = mult === 0 ? 'L' : mult.toFixed(1) + 'x';
+                historyDiv.appendChild(item);
+            });
+        }
+
+        // ===== BONUS FUNCTIONS =====
+        function showNotification(message, type, icon = null) {
+            const notif = document.createElement('div');
+            notif.className = `notification ${type}`;
+            if (icon) {
+                const img = document.createElement('img');
+                img.src = icon;
+                notif.appendChild(img);
+            }
+            const text = document.createElement('span');
+            text.textContent = message;
+            notif.appendChild(text);
+            document.body.appendChild(notif);
+            gsap.to(notif, { y: -100, opacity: 0, duration: 0.5, delay: 2, onComplete: () => notif.remove() });
+        }
+
+        function showCaseAnimation(icon, reward, title) {
+            const animDiv = document.createElement('div');
+            animDiv.className = 'case-open-animation';
+            animDiv.innerHTML = `
+                <div class="case-open-content">
+                    <div class="case-open-icon"><img src="${icon}"></div>
+                    <div class="case-open-reward">+${reward} DL</div>
+                    <div class="case-open-text">Kamu mendapatkan ${reward} DL dari ${title}!</div>
+                    <button class="case-open-button" onclick="this.parentElement.parentElement.remove()">OK</button>
+                </div>
+            `;
+            document.body.appendChild(animDiv);
+        }
+
+        function updateAllTimers() {
+            if (!loggedInUser) return;
+            
+            updateDailyTimer();
+            updateTreasureTimer();
+            updateCaseTimers();
+        }
+
+        function updateDailyTimer() {
+            if (!loggedInUser) return;
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            const now = Date.now();
+            const timeLeft = COOLDOWN_24H - (now - cooldowns.lastDailyClaim);
+            const btn = document.getElementById('dailyBtn');
+            const timer = document.getElementById('dailyTimer');
+            
+            if (timeLeft > 0) {
+                const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+                const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+                timer.textContent = `Buka dalam: ${hours}j ${minutes}m`;
+                btn.classList.add('disabled');
+                btn.disabled = true;
+            } else {
+                timer.textContent = 'Siap diklaim!';
+                btn.classList.remove('disabled');
+                btn.disabled = false;
+            }
+        }
+
+        function updateTreasureTimer() {
+            if (!loggedInUser) return;
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            const now = Date.now();
+            const timeLeft = COOLDOWN_24H - (now - cooldowns.lastTreasureClaim);
+            const btn = document.getElementById('treasureBtn');
+            const timer = document.getElementById('treasureTimer');
+            
+            if (timeLeft > 0) {
+                const hours = Math.floor(timeLeft / (60 * 60 * 1000));
+                const minutes = Math.floor((timeLeft % (60 * 60 * 1000)) / (60 * 1000));
+                timer.textContent = `Buka dalam: ${hours}j ${minutes}m`;
+                btn.classList.add('disabled');
+                btn.disabled = true;
+            } else {
+                timer.textContent = 'Siap diklaim!';
+                btn.classList.remove('disabled');
+                btn.disabled = false;
+            }
+        }
+
+        function updateCaseTimers() {
+            if (!loggedInUser) return;
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            const now = Date.now();
+            const userLevel = users[loggedInUser]?.level || 1;
+            
+            ['bronze','silver','gold','diamond','emerald'].forEach(cType => {
+                const timeLeft = COOLDOWN_24H - (now - cooldowns.lastCaseClaims[cType]);
+                const btn = document.getElementById(cType + 'Btn');
+                const levelOk = userLevel >= caseLevels[cType];
+                
+                if (timeLeft > 0) {
+                    btn.classList.add('locked');
+                    btn.disabled = true;
+                    btn.textContent = `${Math.floor(timeLeft/(60*60*1000))}j ${Math.floor((timeLeft%(60*60*1000))/(60*1000))}m`;
+                } else {
+                    if (levelOk) {
+                        btn.classList.remove('locked');
+                        btn.disabled = false;
+                        btn.textContent = 'Open';
+                    } else {
+                        btn.classList.add('locked');
+                        btn.disabled = true;
+                        btn.textContent = 'Locked';
+                    }
+                }
+            });
+        }
+
+        function claimDaily() {
+            if (!loggedInUser) { showModal('login'); return; }
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            if (Date.now() - cooldowns.lastDailyClaim < COOLDOWN_24H) { 
+                alert('Hadiah harian sudah diklaim! Tunggu 24 jam.'); 
+                return; 
+            }
+            
+            userBalance += 1;
+            updateBalance();
+            updateWalletBalance();
+            cooldowns.lastDailyClaim = Date.now();
+            saveUsers();
+            showCaseAnimation(DAILY_ICON, 1, 'Hadiah Harian');
+            updateDailyTimer();
+        }
+
+        function claimTreasure() {
+            if (!loggedInUser) { showModal('login'); return; }
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            if (Date.now() - cooldowns.lastTreasureClaim < COOLDOWN_24H) { 
+                alert('Treasure sudah diklaim! Tunggu 24 jam.'); 
+                return; 
+            }
+            
+            const reward = Math.floor(Math.random() * 5) + 1;
+            userBalance += reward;
+            updateBalance();
+            updateWalletBalance();
+            cooldowns.lastTreasureClaim = Date.now();
+            saveUsers();
+            showCaseAnimation(TREASURE_ICON, reward, 'GrowGem Treasure');
+            updateTreasureTimer();
+        }
+
+        function openCase(type) {
+            if (!loggedInUser) { showModal('login'); return; }
+            
+            const cooldowns = getUserCooldowns();
+            if (!cooldowns) return;
+            
+            const now = Date.now();
+            if (now - cooldowns.lastCaseClaims[type] < COOLDOWN_24H) { 
+                alert('Case ini sudah dibuka! Tunggu 24 jam.'); 
+                return; 
+            }
+            
+            const userLevel = users[loggedInUser]?.level || 1;
+            if (userLevel < caseLevels[type]) { 
+                alert(`Level minimal ${caseLevels[type]} untuk membuka case ini!`); 
+                return; 
+            }
+
+            const reward = caseRewards[type];
+            const amount = Math.floor(Math.random() * (reward.max - reward.min + 1)) + reward.min;
+            userBalance += amount;
+            updateBalance();
+            updateWalletBalance();
+            cooldowns.lastCaseClaims[type] = now;
+            saveUsers();
+
+            const caseIcons = {
+                bronze: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/a6b138ba-a5ca-4ddc-8831-441df0d03c6b.png',
+                silver: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/52314e93-a926-4e4a-8587-f25d6e539942.png',
+                gold: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/ff3453c4-415b-4b09-a8fd-9656b4a5f1af.png',
+                diamond: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/5b180c2e-d5cc-4cd9-a063-51c7552e7f5a.png',
+                emerald: 'https://i.supaimg.com/b10b275e-9e81-414c-86fb-daec7edd5863/7e0b4dc6-519e-41c8-98d5-dad0eba69265.png'
+            };
+            const caseNames = { bronze:'Bronze', silver:'Silver', gold:'Gold', diamond:'Diamond', emerald:'Emerald' };
+            showCaseAnimation(caseIcons[type], amount, caseNames[type] + ' Case');
+            updateCaseTimers();
+        }
+
+        // ===== XP FUNCTIONS =====
+        function addXP(amount) {
+            if (!loggedInUser) return;
+            const userData = users[loggedInUser];
+            let currentXP = userData.xp || 0;
+            let currentLevel = userData.level || 1;
+            currentXP += amount;
+
+            while (currentLevel < 40 && currentXP >= (xpRequirements[currentLevel] || 10000)) {
+                currentXP -= (xpRequirements[currentLevel] || 10000);
+                currentLevel++;
+            }
+
+            userData.xp = currentXP;
+            userData.level = currentLevel;
+            userData.title = getTierFromLevel(currentLevel).name;
+            
+            if (document.getElementById('profilePage').style.display === 'block') loadProfileData();
+        }
+
+        // ===== PROFILE FUNCTIONS =====
+        function getTierFromLevel(level) {
+            if (level >= 1 && level <= 9) return { name:'Bronze', icon:tierIcons.bronze };
+            if (level >= 10 && level <= 19) return { name:'Silver', icon:tierIcons.silver };
+            if (level >= 20 && level <= 29) return { name:'Gold', icon:tierIcons.gold };
+            if (level >= 30 && level <= 39) return { name:'Diamond', icon:tierIcons.diamond };
+            return { name:'Emerald', icon:tierIcons.emerald };
+        }
+
+        function loadProfileData() {
+            const userData = users[loggedInUser];
+            if (userData) {
+                const lvl = userData.level || 1;
+                const xp = userData.xp || 0;
+                const tier = getTierFromLevel(lvl);
+                const nextXP = xpRequirements[lvl] || 10000;
+                
+                document.getElementById('profileUsername').textContent = loggedInUser;
+                document.getElementById('profileTier').innerHTML = `<img src="${tier.icon}"> ${tier.name}`;
+                document.getElementById('profileLevel').textContent = lvl;
+                document.getElementById('profileXP').textContent = `${xp} / ${nextXP}`;
+                document.getElementById('xpProgress').style.width = (xp/nextXP*100)+'%';
+                document.getElementById('statTotalBet').textContent = (userData.totalBet || 0).toFixed(0);
+                document.getElementById('statTotalWin').textContent = (userData.totalWin || 0).toFixed(0);
+                const profit = (userData.totalWin||0) - (userData.totalBet||0);
+                document.getElementById('statProfit').textContent = profit.toFixed(0);
+                document.getElementById('statProfit').className = profit >= 0 ? 'stat-value profit' : 'stat-value';
+            }
+        }
+
+        // ===== AUTH FUNCTIONS =====
+        let isLoginMode = false;
+        let currentGeneratedCode = '';
+        let tempRegData = {};
+
+        function generate12DigitCode() {
+            let code = '';
+            for (let i=0; i<12; i++) code += Math.floor(Math.random()*10).toString();
+            return code;
+        }
+
+        function copyCode() {
+            const code = document.getElementById('generatedCode').textContent;
+            if (code) navigator.clipboard.writeText(code).then(()=>alert('Kode disalin!'));
+        }
+
+        function showModal(mode) {
+            isLoginMode = mode==='login';
+            document.getElementById('authModal').style.display = 'flex';
+            
+            if (isLoginMode) {
+                document.getElementById('modalTitle').textContent='Login';
+                document.getElementById('registerForm').style.display='none';
+                document.getElementById('loginForm').style.display='block';
+                document.querySelector('.modal-switch').innerHTML='Belum punya akun? <span style="color:#7c5fcf;">Registrasi</span>';
+            } else {
+                document.getElementById('modalTitle').textContent='Registrasi';
+                document.getElementById('registerForm').style.display='block';
+                document.getElementById('loginForm').style.display='none';
+                document.querySelector('.modal-switch').innerHTML='Sudah punya akun? <span style="color:#7c5fcf;">Login</span>';
+                document.getElementById('registerCodeSection').style.display='none';
+                document.getElementById('registerBtn').textContent='Buat Kode Registrasi';
+            }
+        }
+
+        function closeModal() { document.getElementById('authModal').style.display = 'none'; }
+        function switchModal() { showModal(isLoginMode ? 'register' : 'login'); }
+
+        function handleRegister() {
+            const name = document.getElementById('regName').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const phone = document.getElementById('regPhone').value.trim();
+            const pass = document.getElementById('regPassword').value;
+            const verify = document.getElementById('regVerifyPassword').value;
+
+            if (!name||!email||!phone||!pass||!verify) {
+                document.getElementById('regErrorMessage').textContent='Semua field harus diisi!';
+                document.getElementById('regErrorMessage').style.display='block'; return;
+            }
+            if (!email.includes('@')) {
+                document.getElementById('regErrorMessage').textContent='Email tidak valid!';
+                document.getElementById('regErrorMessage').style.display='block'; return;
+            }
+            if (pass!==verify) {
+                document.getElementById('regErrorMessage').textContent='Password tidak cocok!';
+                document.getElementById('regErrorMessage').style.display='block'; return;
+            }
+            if (pass.length<6) {
+                document.getElementById('regErrorMessage').textContent='Password minimal 6 karakter!';
+                document.getElementById('regErrorMessage').style.display='block'; return;
+            }
+
+            const codeSection = document.getElementById('registerCodeSection');
+            const regBtn = document.getElementById('registerBtn');
+
+            if (codeSection.style.display==='none') {
+                currentGeneratedCode = generate12DigitCode();
+                document.getElementById('generatedCode').textContent = currentGeneratedCode;
+                codeSection.style.display='block';
+                regBtn.textContent='Selesai Registrasi';
+                tempRegData = { name, email, phone, password:pass };
+            } else {
+                if (!tempRegData.name) {
+                    document.getElementById('regErrorMessage').textContent='Data tidak lengkap. Ulangi.';
+                    document.getElementById('regErrorMessage').style.display='block';
+                    codeSection.style.display='none';
+                    regBtn.textContent='Buat Kode Registrasi';
+                    return;
+                }
+
+                let emailExists = false;
+                for (let id in users) {
+                    if (users[id].email === tempRegData.email) { emailExists=true; break; }
+                }
+                if (emailExists) {
+                    document.getElementById('regErrorMessage').textContent='Email sudah terdaftar!';
+                    document.getElementById('regErrorMessage').style.display='block'; return;
+                }
+
+                const username = tempRegData.email.split('@')[0] + Math.floor(Math.random()*1000);
+                
+                users[username] = {
+                    name: tempRegData.name,
+                    email: tempRegData.email,
+                    phone: tempRegData.phone,
+                    password: tempRegData.password,
+                    registrationCode: currentGeneratedCode,
+                    balance: 1,
+                    level: 1,
+                    xp: 0,
+                    title: 'Bronze',
+                    totalBet: 0,
+                    totalWin: 0,
+                    profilePicture: profilePictures[0],
+                    createdAt: new Date().toISOString(),
+                    cooldowns: {
+                        lastDailyClaim: 0,
+                        lastTreasureClaim: 0,
+                        lastCaseClaims: { bronze:0, silver:0, gold:0, diamond:0, emerald:0 }
+                    }
+                };
+                
+                saveUsers();
+
+                loggedInUser = username;
+                localStorage.setItem('growgem_loggedin', username);
+                userBalance = 1;
+                
+                alert('Registrasi berhasil! Kode: '+currentGeneratedCode);
+                closeModal();
+                updateUI();
+                showHome();
+                
+                tempRegData = {};
+                currentGeneratedCode = '';
+            }
+        }
+
+        function handleLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const code = document.getElementById('loginCode').value.trim();
+
+            if (!username||!password||!code) {
+                document.getElementById('loginErrorMessage').textContent='Semua field harus diisi!';
+                document.getElementById('loginErrorMessage').style.display='block'; return;
+            }
+            if (code.length!==12) {
+                document.getElementById('loginErrorMessage').textContent='Kode harus 12 digit!';
+                document.getElementById('loginErrorMessage').style.display='block'; return;
+            }
+
+            let foundUser=null, foundUsername=null;
+            for (let uname in users) {
+                const u = users[uname];
+                if (u.name?.toLowerCase()===username.toLowerCase() || u.email?.toLowerCase()===username.toLowerCase()) {
+                    foundUser=u; foundUsername=uname; break;
+                }
+            }
+            
+            if (!foundUser) {
+                document.getElementById('loginErrorMessage').textContent='Username/email tidak ditemukan';
+                document.getElementById('loginErrorMessage').style.display='block'; return;
+            }
+            if (foundUser.password!==password) {
+                document.getElementById('loginErrorMessage').textContent='Password salah!';
+                document.getElementById('loginErrorMessage').style.display='block'; return;
+            }
+            if (foundUser.registrationCode!==code) {
+                document.getElementById('loginErrorMessage').textContent='Kode registrasi tidak valid';
+                document.getElementById('loginErrorMessage').style.display='block'; return;
+            }
+
+            loggedInUser = foundUsername;
+            localStorage.setItem('growgem_loggedin', foundUsername);
+            userBalance = foundUser.balance || 1;
+            
+            foundUser.lastLogin = new Date().toISOString();
+            saveUsers();
+            
+            closeModal();
+            updateUI();
+            showHome();
+        }
+
+        function logout() {
+            if (loggedInUser) {
+                database.ref('status/' + loggedInUser).remove();
+            }
+            loggedInUser = null;
+            localStorage.removeItem('growgem_loggedin');
+            userBalance = 1;
+            updateUI();
+            showHome();
+        }
+
+        // ===== PROFILE PICTURE =====
+        function renderPPGrid() {
+            const grid = document.getElementById('ppGrid');
+            grid.innerHTML = '';
+            profilePictures.forEach(url => {
+                const item = document.createElement('div');
+                item.className = `pp-item ${selectedPP===url ? 'selected' : ''}`;
+                item.onclick = () => selectPP(url);
+                item.innerHTML = `<img src="${url}">`;
+                grid.appendChild(item);
+            });
+        }
+
+        function selectPP(url) {
+            selectedPP = url;
+            document.getElementById('ppPreviewImg').src = url;
+            renderPPGrid();
+        }
+
+        function openPPSelector() {
+            if (!loggedInUser) return;
+            const userData = users[loggedInUser];
+            selectedPP = userData.profilePicture || profilePictures[0];
+            document.getElementById('ppPreviewImg').src = selectedPP;
+            renderPPGrid();
+            document.getElementById('ppSelectorModal').style.display = 'flex';
+        }
+
+        function closePPSelector() { document.getElementById('ppSelectorModal').style.display = 'none'; }
+        
+        function savePP() {
+            if (!loggedInUser) return;
+            users[loggedInUser].profilePicture = selectedPP;
+            saveUsers();
+            document.getElementById('userAvatarImg').src = selectedPP;
+            alert('Foto profile berhasil diganti!');
+            closePPSelector();
+        }
+
+        // ===== SETTINGS =====
+        function openSettingsModal() {
+            if (!loggedInUser) return;
+            const userData = users[loggedInUser];
+            document.getElementById('settingsUsername').value = loggedInUser;
+            document.getElementById('settingsEmail').value = userData.email || '';
+            document.getElementById('settingsPhone').value = userData.phone || '';
+            document.getElementById('settingsOldPass').value = '';
+            document.getElementById('settingsNewPass').value = '';
+            document.getElementById('settingsErrorMessage').style.display = 'none';
+            document.getElementById('settingsModal').style.display = 'flex';
+        }
+
+        function closeSettingsModal() { document.getElementById('settingsModal').style.display = 'none'; }
+
+        function updateSettings() {
+            if (!loggedInUser) return;
+            const oldPass = document.getElementById('settingsOldPass').value;
+            const newPass = document.getElementById('settingsNewPass').value;
+            const newEmail = document.getElementById('settingsEmail').value.trim();
+            const newPhone = document.getElementById('settingsPhone').value.trim();
+            const userData = users[loggedInUser];
+            
+            if (oldPass && userData.password !== oldPass) {
+                document.getElementById('settingsErrorMessage').textContent = 'Password lama salah!';
+                document.getElementById('settingsErrorMessage').style.display = 'block';
+                return;
+            }
+            
+            if (newPass) userData.password = newPass;
+            if (newEmail) userData.email = newEmail;
+            if (newPhone) userData.phone = newPhone;
+            
+            saveUsers();
+            alert('Settings updated!');
+            closeSettingsModal();
+        }
+
+        // ===== GIFT FUNCTIONS =====
+        function openGiftModal() {
+            if (!loggedInUser) { showModal('login'); return; }
+            document.getElementById('giftModal').classList.add('active');
+        }
+
+        function closeGiftModal() {
+            document.getElementById('giftModal').classList.remove('active');
+            document.getElementById('giftAmount').value = '';
+        }
+
+        function sendGift() {
+            if (!loggedInUser) return;
+            const amount = parseInt(document.getElementById('giftAmount').value);
+            if (isNaN(amount) || amount < 1 || amount > 100) { alert('Jumlah harus 1-100 DL'); return; }
+            if (userBalance < amount) { alert('Saldo tidak cukup'); return; }
+
+            userBalance -= amount;
+            updateBalance();
+            updateWalletBalance();
+
+            const bonusId = Date.now().toString() + '-' + Math.random().toString(36).substring(2);
+            const userData = users[loggedInUser];
+            const userLevel = userData?.level || 1;
+            const tier = getTierFromLevel(userLevel);
+
+            database.ref('chat').push({
+                username: loggedInUser,
+                message: `🎁 Mengirim bonus ${amount} DL! Klik CLAIM untuk mengambil (tax 10%)`,
+                tierIcon: tier.icon,
+                profilePicture: userData?.profilePicture || profilePictures[0],
+                timestamp: Date.now(),
+                isBonus: true,
+                bonusId: bonusId,
+                bonusAmount: amount,
+                bonusSender: loggedInUser,
+                claimed: false
+            });
+
+            database.ref('activeBonuses/' + bonusId).set({
+                sender: loggedInUser,
+                amount: amount,
+                claimed: false,
+                timestamp: Date.now()
+            });
+
+            showNotification(`Bonus ${amount} DL terkirim!`, 'win', TREASURE_ICON);
+            closeGiftModal();
+        }
+
+        function claimBonus(bonusId) {
+            if (!loggedInUser) { showModal('login'); return; }
+            database.ref('activeBonuses/' + bonusId).once('value', (snapshot) => {
+                const bonus = snapshot.val();
+                if (!bonus) { alert('Bonus sudah tidak tersedia'); return; }
+                if (bonus.claimed) { alert('Bonus sudah diklaim'); return; }
+                if (bonus.sender === loggedInUser) { alert('Tidak bisa klaim bonus sendiri'); return; }
+
+                const tax = bonus.amount * 0.1;
+                const receivedAmount = bonus.amount - tax;
+                userBalance += receivedAmount;
+                updateBalance();
+                updateWalletBalance();
+
+                database.ref('activeBonuses/' + bonusId).update({ claimed: true, claimedBy: loggedInUser });
+                database.ref('chat').orderByChild('bonusId').equalTo(bonusId).once('value', (chatSnap) => {
+                    chatSnap.forEach(child => database.ref('chat/' + child.key).update({ claimed: true }));
+                });
+
+                const userData = users[loggedInUser];
+                const userLevel = userData?.level || 1;
+                const tier = getTierFromLevel(userLevel);
+
+                database.ref('chat').push({
+                    username: 'SYSTEM',
+                    message: `🎉 ${loggedInUser} berhasil mengklaim bonus ${bonus.amount} DL (menerima ${receivedAmount.toFixed(1)} DL setelah tax 10%)`,
+                    tierIcon: tierIcons.gold,
+                    profilePicture: profilePictures[0],
+                    timestamp: Date.now()
+                });
+
+                showNotification(`Bonus diklaim! +${receivedAmount.toFixed(1)} DL`, 'win', TREASURE_ICON);
+            });
+        }
+
+        // ===== UI UPDATE =====
+        function updateUI() {
+            if (loggedInUser && users[loggedInUser]) {
+                document.getElementById('authContainer').style.display = 'none';
+                document.getElementById('userProfile').style.display = 'flex';
+                const userData = users[loggedInUser];
+                userBalance = userData.balance || 1;
+                document.getElementById('balanceAmount').textContent = userBalance.toFixed(2);
+                if (userData.profilePicture) document.getElementById('userAvatarImg').src = userData.profilePicture;
+            } else {
+                document.getElementById('authContainer').style.display = 'flex';
+                document.getElementById('userProfile').style.display = 'none';
+                document.getElementById('balanceAmount').textContent = '1.00';
+            }
+        }
+
+        function updateBalance() {
+            document.getElementById('balanceAmount').textContent = userBalance.toFixed(2);
+            if (loggedInUser && users[loggedInUser]) {
+                users[loggedInUser].balance = userBalance;
+                saveUsers();
+            }
+        }
+
+        // ===== INIT =====
+        window.onload = function() {
+            updateUI();
+            showHome();
+            createMinesGrid();
+            createTowersGrid();
+            renderPPGrid();
+            resetRemeDisplay();
+            updateTime('remeTime');
+            updateTime('minesTime');
+            updateTime('towersTime');
+            updateTime('limboTime');
+            updateTime('chatTime');
+            updateBonusTime();
+            initLiveBets();
+            updateLimboHistoryStrip();
+            setInterval(updateAllTimers, 1000);
+            
+            const chatInput = document.getElementById('chatInput');
+            if (chatInput) {
+                chatInput.addEventListener('input', checkChatInput);
+                chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !document.getElementById('chatSendBtn').disabled) {
+                        sendChatMessage();
+                    }
+                });
+            }
+            
+            document.getElementById('targetMultiplier').addEventListener('input', updateTargetLine);
+        };
+
+        window.onclick = function(event) {
+            const authModal = document.getElementById('authModal');
+            const ppModal = document.getElementById('ppSelectorModal');
+            const settingsModal = document.getElementById('settingsModal');
+            const giftModal = document.getElementById('giftModal');
+            const promoModal = document.getElementById('promoModal');
+            
+            if (event.target === authModal) closeModal();
+            if (event.target === ppModal) closePPSelector();
+            if (event.target === settingsModal) closeSettingsModal();
+            if (event.target === giftModal) closeGiftModal();
+            if (event.target === promoModal) closePromoModal();
+        };
+    </script>
+</body>
+</html>
